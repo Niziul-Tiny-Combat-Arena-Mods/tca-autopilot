@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <TCA_DIR Condition="'$(TCA_DIR)' == ''">/mnt/arrakis/SteamLibrary/steamapps/common/TinyCombatArena</TCA_DIR>
+    <TCA_MANAGED>$(TCA_DIR)/Arena_Data/Managed</TCA_MANAGED>
+    <TCA_BEPINEX>$(TCA_DIR)/BepInEx/core</TCA_BEPINEX>
+
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+</Project>
