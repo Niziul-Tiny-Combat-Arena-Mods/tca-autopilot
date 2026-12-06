@@ -26,6 +26,11 @@ internal sealed class AutopilotConfig
     public readonly ConfigEntry<bool> UseIndicatedSpeed;
 
     /// <summary>
+    /// Let the autopilot control throttle to hold the speed setpoint.
+    /// </summary>
+    public readonly ConfigEntry<bool> AutoThrottle;
+
+    /// <summary>
     /// Allow the autopilot to use afterburner to reach the speed setpoint.
     /// </summary>
     public readonly ConfigEntry<bool> AllowAfterburner;
@@ -121,6 +126,11 @@ internal sealed class AutopilotConfig
     public readonly ConfigEntry<float> MaxPitchPower;
 
     /// <summary>
+    /// Maximum roll command applied by the autopilot.
+    /// </summary>
+    public readonly ConfigEntry<float> MaxRollPower;
+
+    /// <summary>
     /// Distance at which a nav destination counts as reached, in meters.
     /// </summary>
     public readonly ConfigEntry<float> NavCaptureRadiusM;
@@ -210,11 +220,18 @@ internal sealed class AutopilotConfig
             "Hold indicated airspeed. Disable to hold true airspeed."
         );
 
+        AutoThrottle = config.Bind(
+            "General",
+            "AutoThrottle",
+            false,
+            "Let the autopilot control throttle to hold the speed setpoint. When disabled, the player keeps throttle control."
+        );
+
         AllowAfterburner = config.Bind(
             "General",
             "AllowAfterburner",
             false,
-            "Allow the autopilot to use afterburner to reach the speed setpoint."
+            "Allow the autopilot to use afterburner to reach the speed setpoint (requires AutoThrottle)."
         );
 
         VerboseLogging = config.Bind(
@@ -311,6 +328,12 @@ internal sealed class AutopilotConfig
             "MaxPitchPower",
             0.8f,
             "Maximum pitch command passed to the native control law."
+        );
+        MaxRollPower = config.Bind(
+            "Autopilot",
+            "MaxRollPower",
+            0.6f,
+            "Maximum roll command applied by the autopilot. Lower values make direction changes smoother."
         );
         NavCaptureRadiusM = config.Bind(
             "Autopilot",

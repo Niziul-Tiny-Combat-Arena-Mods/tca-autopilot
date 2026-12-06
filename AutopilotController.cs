@@ -647,24 +647,31 @@ internal sealed class AutopilotController
         UpdateCommandedSetpoints(deltaTime);
         bridge.UpdateGForces(deltaTime);
 
-        float throttle = bridge.Speed(commandedSpeedKt, config.UseIndicatedSpeed.Value, deltaTime);
+        float throttle = 0f;
         float afterburner = 0f;
 
-        if (config.AllowAfterburner.Value)
+        if (config.AutoThrottle.Value)
         {
-            (float abThrottle, float abAfterburner) = bridge.SpeedWithAfterburner(
-                commandedSpeedKt,
-                config.UseIndicatedSpeed.Value,
-                deltaTime
-            );
+            throttle = bridge.Speed(commandedSpeedKt, config.UseIndicatedSpeed.Value, deltaTime);
 
-            throttle = abThrottle;
-            afterburner = abAfterburner;
+            if (config.AllowAfterburner.Value)
+            {
+                (float abThrottle, float abAfterburner) = bridge.SpeedWithAfterburner(
+                    commandedSpeedKt,
+                    config.UseIndicatedSpeed.Value,
+                    deltaTime
+                );
+
+                throttle = abThrottle;
+                afterburner = abAfterburner;
+            }
         }
 
         float pitch;
         float yaw;
         float roll;
+
+        float maxRoll = Mathf.Clamp01(config.MaxRollPower.Value);
 
         if (mode == AutopilotMode.Orbit || (mode == AutopilotMode.Nav && navHold))
         {
@@ -674,7 +681,7 @@ internal sealed class AutopilotController
             );
             pitch = orbitPitch;
             yaw = 0f;
-            roll = orbitRoll;
+            roll = Mathf.Clamp(orbitRoll, -maxRoll, maxRoll);
         }
         else
         {
@@ -704,7 +711,7 @@ internal sealed class AutopilotController
                     {
                         Pitch = holdPitch,
                         Yaw = 0f,
-                        Roll = holdRoll,
+                        Roll = Mathf.Clamp(holdRoll, -maxRoll, maxRoll),
                         Throttle = throttle,
                         Afterburner = afterburner,
                     };
@@ -730,7 +737,7 @@ internal sealed class AutopilotController
 
             pitch = pointPitch;
             yaw = pointYaw;
-            roll = pointRoll;
+            roll = Mathf.Clamp(pointRoll, -maxRoll, maxRoll);
         }
 
         lastCommand = new ControlCommand
@@ -754,8 +761,12 @@ internal sealed class AutopilotController
         flightInput.Pitch = lastCommand.Pitch;
         flightInput.Yaw = lastCommand.Yaw;
         flightInput.Roll = lastCommand.Roll;
-        flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
-        flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
+
+        if (config.AutoThrottle.Value)
+        {
+            flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
+            flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
+        }
     }
 
     private bool CheckCanEngage(out string reason)
