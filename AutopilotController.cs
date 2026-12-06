@@ -40,11 +40,34 @@ internal sealed class AutopilotController
     /// </summary>
     private readonly DestinationSelector destinations = new DestinationSelector();
 
+    /// <summary>
+    /// Currently active autopilot mode, or Off when disengaged.
+    /// </summary>
     private AutopilotMode mode = AutopilotMode.Off;
+
+    /// <summary>
+    /// The player aircraft currently controlled by the autopilot.
+    /// </summary>
     private UniAircraft aircraft;
+
+    /// <summary>
+    /// Reflection bridge to the aircraft's native UniPilot control laws.
+    /// </summary>
     private NativePilotBridge bridge;
+
+    /// <summary>
+    /// Selected navigation destination for NAV mode; null when none is active.
+    /// </summary>
     private NavDestination destination;
+
+    /// <summary>
+    /// Whether NAV mode has reached its destination and is now holding orbit.
+    /// </summary>
     private bool navHold;
+
+    /// <summary>
+    /// Latch used to avoid repeated error logging after an internal autopilot failure.
+    /// </summary>
     private bool faulted;
 
     /// <summary>
@@ -72,12 +95,34 @@ internal sealed class AutopilotController
     /// </summary>
     private float commandedSpeedKt;
 
+    /// <summary>
+    /// Whether commanded heading/speed have been initialized from current setpoints.
+    /// </summary>
     private bool hasCommandedSetpoints;
+
+    /// <summary>
+    /// Whether a control command has been computed for the current update.
+    /// </summary>
     private bool hasCommand;
+
+    /// <summary>
+    /// Most recently computed control command to apply to player input.
+    /// </summary>
     private ControlCommand lastCommand;
 
+    /// <summary>
+    /// Temporary HUD/message text shown after engage/mode/setpoint events.
+    /// </summary>
     private string transientText;
+
+    /// <summary>
+    /// Unscaled game time when the transient HUD text expires.
+    /// </summary>
     private float transientUntil;
+
+    /// <summary>
+    /// Accumulator used to throttle verbose state logging to once per second.
+    /// </summary>
     private float logTimer;
 
     public AutopilotController(AutopilotConfig config, ManualLogSource log)
@@ -86,8 +131,14 @@ internal sealed class AutopilotController
         this.log = log;
     }
 
+    /// <summary>
+    /// Whether the autopilot is currently controlling the aircraft.
+    /// </summary>
     public bool IsEngaged => mode != AutopilotMode.Off;
 
+    /// <summary>
+    /// Whether the HUD annunciator should be shown (engaged or showing a transient message).
+    /// </summary>
     public bool IsHudVisible => mode != AutopilotMode.Off || Time.unscaledTime < transientUntil;
 
     public void HandleHotkeys()
@@ -703,8 +754,6 @@ internal sealed class AutopilotController
         flightInput.Pitch = lastCommand.Pitch;
         flightInput.Yaw = lastCommand.Yaw;
         flightInput.Roll = lastCommand.Roll;
-        // flightInput.Throttle = lastCommand.Throttle;
-        // flightInput.Afterburner = lastCommand.Afterburner;
         flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
         flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
     }
@@ -1003,12 +1052,24 @@ internal sealed class AutopilotController
         }
     }
 
+    /// <summary>
+    /// Snapshot of flight-control outputs computed for one autopilot update.
+    /// </summary>
     private struct ControlCommand
     {
+        /// <summary>Pitch command to apply to flight input.</summary>
         public float Pitch;
+
+        /// <summary>Yaw command to apply to flight input.</summary>
         public float Yaw;
+
+        /// <summary>Roll command to apply to flight input.</summary>
         public float Roll;
+
+        /// <summary>Throttle command to apply to flight input.</summary>
         public float Throttle;
+
+        /// <summary>Afterburner command to apply to flight input.</summary>
         public float Afterburner;
     }
 }

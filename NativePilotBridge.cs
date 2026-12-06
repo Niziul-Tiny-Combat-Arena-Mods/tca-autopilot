@@ -12,24 +12,56 @@ namespace tca_autopilot;
 /// </summary>
 internal sealed class NativePilotBridge
 {
+    /// <summary>
+    /// Binding flags used to resolve non-public UniPilot instance members.
+    /// </summary>
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+    /// <summary>
+    /// Dedicated UniPilot instance that owns the autopilot's control-law state.
+    /// </summary>
     private readonly UniPilot pilot;
+
+    /// <summary>Reflected UniPilot.ActionFlyToStaticPoint method.</summary>
     private readonly MethodInfo flyToPoint;
+
+    /// <summary>Reflected UniPilot.ActionFlyOrbit method.</summary>
     private readonly MethodInfo flyOrbit;
+
+    /// <summary>Reflected UniPilot.ActionFlySpeedKtWithoutAB method.</summary>
     private readonly MethodInfo speedWithoutAfterburner;
+
+    /// <summary>Reflected UniPilot.ActionFlySpeedKtWithAB method, when available.</summary>
     private readonly MethodInfo speedWithAfterburner;
 
+    /// <summary>Pitch field from ActionFlyToStaticPoint's return tuple.</summary>
     private readonly FieldInfo flyToPointPitch;
+
+    /// <summary>Yaw field from ActionFlyToStaticPoint's return tuple.</summary>
     private readonly FieldInfo flyToPointYaw;
+
+    /// <summary>Roll field from ActionFlyToStaticPoint's return tuple.</summary>
     private readonly FieldInfo flyToPointRoll;
+
+    /// <summary>Pitch field from ActionFlyOrbit's return tuple.</summary>
     private readonly FieldInfo flyOrbitPitch;
+
+    /// <summary>Roll field from ActionFlyOrbit's return tuple.</summary>
     private readonly FieldInfo flyOrbitRoll;
+
+    /// <summary>Throttle field from ActionFlySpeedKtWithAB's return tuple.</summary>
     private readonly FieldInfo speedWithAfterburnerThrottle;
+
+    /// <summary>Afterburner field from ActionFlySpeedKtWithAB's return tuple.</summary>
     private readonly FieldInfo speedWithAfterburnerAfterburner;
 
+    /// <summary>Reusable argument buffer for ActionFlyToStaticPoint invocation.</summary>
     private readonly object[] flyToPointArgs = new object[6];
+
+    /// <summary>Reusable argument buffer for ActionFlyOrbit invocation.</summary>
     private readonly object[] flyOrbitArgs = new object[2];
+
+    /// <summary>Reusable argument buffer for speed-control invocations.</summary>
     private readonly object[] speedArgs = new object[3];
 
     private NativePilotBridge(

@@ -6,9 +6,24 @@ namespace tca_autopilot;
 
 public sealed class AutopilotHudWidget : MonoBehaviour
 {
+    /// <summary>
+    /// The cloned HUD text element used to render autopilot status.
+    /// </summary>
     private TextMeshProUGUI text;
+
+    /// <summary>
+    /// Active plugin configuration for HUD positioning and scaling.
+    /// </summary>
     private AutopilotConfig config;
+
+    /// <summary>
+    /// Original font size of the cloned HUD text, used as the scaling baseline.
+    /// </summary>
     private float baseFontSize;
+
+    /// <summary>
+    /// Whether a valid base font size was captured from the cloned HUD text.
+    /// </summary>
     private bool hasBaseFontSize;
 
     internal void Initialize(TextMeshProUGUI target, AutopilotConfig settings)

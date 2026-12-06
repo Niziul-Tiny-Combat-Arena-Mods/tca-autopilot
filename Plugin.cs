@@ -12,17 +12,39 @@ namespace tca_autopilot;
 [BepInProcess("Arena.exe")]
 public sealed class Plugin : BaseUnityPlugin
 {
+    /// <summary>
+    /// BepInEx plugin identifier.
+    /// </summary>
     public const string Guid = "tca-autopilot";
+
+    /// <summary>
+    /// Plugin version reported to BepInEx and logs.
+    /// </summary>
     public const string Version = "0.1.0";
 
+    /// <summary>
+    /// The active plugin instance created by BepInEx.
+    /// </summary>
     internal static Plugin Instance { get; private set; }
 
+    /// <summary>
+    /// Loaded BepInEx configuration for the autopilot.
+    /// </summary>
     internal static AutopilotConfig Settings { get; private set; }
 
+    /// <summary>
+    /// Runtime autopilot controller that owns mode, setpoints, and flight commands.
+    /// </summary>
     internal static AutopilotController Controller { get; private set; }
 
+    /// <summary>
+    /// Convenience logger for static code paths; null before the plugin is initialized.
+    /// </summary>
     internal static ManualLogSource Log => Instance != null ? Instance.Logger : null;
 
+    /// <summary>
+    /// Harmony instance used to install and remove runtime patches.
+    /// </summary>
     private Harmony harmony;
 
     private void Awake()

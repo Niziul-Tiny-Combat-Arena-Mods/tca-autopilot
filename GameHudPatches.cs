@@ -8,6 +8,9 @@ namespace tca_autopilot;
 
 internal static class GameHudPatches
 {
+    /// <summary>
+    /// Name assigned to the cloned HUD text object so it can be found and reused.
+    /// </summary>
     private const string WidgetName = "TCA_Autopilot_HudText";
 
     private static readonly string[] SourceFieldNames =

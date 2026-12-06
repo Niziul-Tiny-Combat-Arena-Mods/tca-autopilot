@@ -10,8 +10,19 @@ namespace tca_autopilot;
 
 internal sealed class NavDestination
 {
+    /// <summary>
+    /// The locked radar/mission target, when this destination points at a live target.
+    /// </summary>
     public Target Target { get; }
+
+    /// <summary>
+    /// The strategic map target (such as an airfield), when this destination points at one.
+    /// </summary>
     public StrategicTarget2 StrategicTarget { get; }
+
+    /// <summary>
+    /// Human-readable destination name shown in HUD and messages.
+    /// </summary>
     public string Name { get; }
 
     public NavDestination(Target target, string name)
@@ -26,6 +37,9 @@ internal sealed class NavDestination
         Name = name;
     }
 
+    /// <summary>
+    /// Whether the underlying target still exists and can be navigated to.
+    /// </summary>
     public bool IsValid
     {
         get
@@ -39,6 +53,9 @@ internal sealed class NavDestination
         }
     }
 
+    /// <summary>
+    /// World-space position of the destination.
+    /// </summary>
     public Vector3 Position
     {
         get
@@ -68,6 +85,9 @@ internal sealed class NavDestination
 
 internal sealed class DestinationSelector
 {
+    /// <summary>
+    /// Last airfield returned by NextAirfield, used to cycle through friendly airfields.
+    /// </summary>
     private StrategicTarget2 lastAirfield;
 
     public NavDestination LockedOrNearest(UniAircraft aircraft)
