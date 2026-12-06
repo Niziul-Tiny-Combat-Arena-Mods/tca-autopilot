@@ -172,10 +172,10 @@ Or manually:
 ```bash
 export TCA_DIR="/path/to/TinyCombatArena"
 export PATH="$HOME/.dotnet:$PATH"
-dotnet build -c Release
+dotnet build -c Release tca-autopilot/tca-autopilot/tca-autopilot.csproj
 ```
 
-The output is `bin/Release/net472/tca-autopilot.dll`.
+The output is `tca-autopilot/tca-autopilot/bin/Release/net472/tca-autopilot.dll`.
 
 ## Notes and limitations
 
