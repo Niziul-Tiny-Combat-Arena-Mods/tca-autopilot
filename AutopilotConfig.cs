@@ -131,6 +131,11 @@ internal sealed class AutopilotConfig
     public readonly ConfigEntry<float> MaxRollPower;
 
     /// <summary>
+    /// Extra yaw multiplier at low speed during direction changes. Roll is reduced at low speed.
+    /// </summary>
+    public readonly ConfigEntry<float> LowSpeedYawBoost;
+
+    /// <summary>
     /// Distance at which a nav destination counts as reached, in meters.
     /// </summary>
     public readonly ConfigEntry<float> NavCaptureRadiusM;
@@ -296,7 +301,7 @@ internal sealed class AutopilotConfig
         HeadingStepDeg = config.Bind(
             "Autopilot",
             "HeadingStepDeg",
-            5f,
+            1f,
             "Heading change per key press, in degrees."
         );
         AltitudeStepFt = config.Bind(
@@ -314,13 +319,13 @@ internal sealed class AutopilotConfig
         HeadingLerpRate = config.Bind(
             "Autopilot",
             "HeadingLerpRate",
-            2f,
+            1f,
             "How quickly the commanded heading moves toward the selected heading. Higher is faster."
         );
         SpeedLerpRate = config.Bind(
             "Autopilot",
             "SpeedLerpRate",
-            1.5f,
+            0.5f,
             "How quickly the commanded speed moves toward the selected speed. Higher is faster."
         );
         MaxPitchPower = config.Bind(
@@ -334,6 +339,12 @@ internal sealed class AutopilotConfig
             "MaxRollPower",
             0.6f,
             "Maximum roll command applied by the autopilot. Lower values make direction changes smoother."
+        );
+        LowSpeedYawBoost = config.Bind(
+            "Autopilot",
+            "LowSpeedYawBoost",
+            3.6f,
+            "Yaw multiplier at low speed during direction changes. Higher values use more yaw and less roll when slow."
         );
         NavCaptureRadiusM = config.Bind(
             "Autopilot",

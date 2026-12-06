@@ -672,6 +672,13 @@ internal sealed class AutopilotController
         float roll;
 
         float maxRoll = Mathf.Clamp01(config.MaxRollPower.Value);
+        float turnAuthority = GetTurnAuthority();
+        float rollLimit = maxRoll * Mathf.Lerp(0.35f, 1f, turnAuthority);
+        float yawBoost = Mathf.Lerp(
+            Mathf.Max(1f, config.LowSpeedYawBoost.Value),
+            1f,
+            turnAuthority
+        );
 
         if (mode == AutopilotMode.Orbit || (mode == AutopilotMode.Nav && navHold))
         {
@@ -681,7 +688,7 @@ internal sealed class AutopilotController
             );
             pitch = orbitPitch;
             yaw = 0f;
-            roll = Mathf.Clamp(orbitRoll, -maxRoll, maxRoll);
+            roll = Mathf.Clamp(orbitRoll, -rollLimit, rollLimit);
         }
         else
         {
@@ -711,7 +718,7 @@ internal sealed class AutopilotController
                     {
                         Pitch = holdPitch,
                         Yaw = 0f,
-                        Roll = Mathf.Clamp(holdRoll, -maxRoll, maxRoll),
+                        Roll = Mathf.Clamp(holdRoll, -rollLimit, rollLimit),
                         Throttle = throttle,
                         Afterburner = afterburner,
                     };
@@ -736,8 +743,8 @@ internal sealed class AutopilotController
             );
 
             pitch = pointPitch;
-            yaw = pointYaw;
-            roll = Mathf.Clamp(pointRoll, -maxRoll, maxRoll);
+            yaw = Mathf.Clamp(pointYaw * yawBoost, -1f, 1f);
+            roll = Mathf.Clamp(pointRoll, -rollLimit, rollLimit);
         }
 
         lastCommand = new ControlCommand
@@ -762,11 +769,13 @@ internal sealed class AutopilotController
         flightInput.Yaw = lastCommand.Yaw;
         flightInput.Roll = lastCommand.Roll;
 
-        if (config.AutoThrottle.Value)
+        if (!config.AutoThrottle.Value)
         {
-            flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
-            flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
+            return;
         }
+
+        flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
+        flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
     }
 
     private bool CheckCanEngage(out string reason)
@@ -953,6 +962,19 @@ internal sealed class AutopilotController
         }
 
         return minimum;
+    }
+
+    private float GetTurnAuthority()
+    {
+        if (aircraft == null)
+        {
+            return 1f;
+        }
+
+        float speed = aircraft.FlightStats.IndicatedAirspeedKnots;
+        float min = GetMinimumSpeed();
+        float max = Mathf.Max(min + 40f, config.MaxSpeedKt.Value);
+        return Mathf.InverseLerp(min, max, speed);
     }
 
     private float ToLocalAltitude(float feetMsl)
