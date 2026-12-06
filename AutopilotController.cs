@@ -62,6 +62,17 @@ internal sealed class AutopilotController
     /// </summary>
     private float speedKt;
 
+    /// <summary>
+    /// Smoothed heading command fed to the native control law.
+    /// </summary>
+    private float commandedHeadingDeg;
+
+    /// <summary>
+    /// Smoothed speed command fed to the native control law.
+    /// </summary>
+    private float commandedSpeedKt;
+
+    private bool hasCommandedSetpoints;
     private bool hasCommand;
     private ControlCommand lastCommand;
 
@@ -110,6 +121,7 @@ internal sealed class AutopilotController
 
         if (Input.GetKeyDown(config.ToggleKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.PushButtonLight);
             if (IsEngaged)
             {
                 Disengage("PILOT COMMAND");
@@ -129,6 +141,8 @@ internal sealed class AutopilotController
 
         if (Input.GetKeyDown(config.CycleModeKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchMedium);
+
             CycleMode();
         }
 
@@ -139,13 +153,15 @@ internal sealed class AutopilotController
             Message("Autopilot setpoints synced.");
         }
 
-        if (Input.GetKeyDown(config.HeadingLeftKey.Value))
+        if (Input.GetKey(config.HeadingLeftKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightDown);
             headingDeg = NormalizeHeading(headingDeg - config.HeadingStepDeg.Value);
         }
 
-        if (Input.GetKeyDown(config.HeadingRightKey.Value))
+        if (Input.GetKey(config.HeadingRightKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightUp);
             headingDeg = NormalizeHeading(headingDeg + config.HeadingStepDeg.Value);
         }
 
@@ -360,6 +376,7 @@ internal sealed class AutopilotController
         bridge = newBridge;
         faulted = false;
         hasCommand = false;
+        hasCommandedSetpoints = false;
         navHold = false;
         destination = null;
 
@@ -394,6 +411,7 @@ internal sealed class AutopilotController
         destination = null;
         navHold = false;
         hasCommand = false;
+        hasCommandedSetpoints = false;
         lastCommand = default;
         logTimer = 0f;
 
@@ -564,6 +582,7 @@ internal sealed class AutopilotController
             navHold = false;
             mode = AutopilotMode.Heading;
             headingDeg = NormalizeHeading(aircraft.FlightStats.HeadingPrecise);
+            commandedHeadingDeg = headingDeg;
             log.LogInfo("Autopilot: nav target lost; holding heading.");
             Transient("AP HDG\nTARGET LOST", 4f);
             Message("Nav target lost. Holding heading.");
@@ -574,15 +593,16 @@ internal sealed class AutopilotController
             mode = AutopilotMode.Heading;
         }
 
+        UpdateCommandedSetpoints(deltaTime);
         bridge.UpdateGForces(deltaTime);
 
-        float throttle = bridge.Speed(speedKt, config.UseIndicatedSpeed.Value, deltaTime);
+        float throttle = bridge.Speed(commandedSpeedKt, config.UseIndicatedSpeed.Value, deltaTime);
         float afterburner = 0f;
 
         if (config.AllowAfterburner.Value)
         {
             (float abThrottle, float abAfterburner) = bridge.SpeedWithAfterburner(
-                speedKt,
+                commandedSpeedKt,
                 config.UseIndicatedSpeed.Value,
                 deltaTime
             );
@@ -646,7 +666,7 @@ internal sealed class AutopilotController
             else
             {
                 Vector3 position = aircraft.transform.position;
-                Vector3 direction = Quaternion.Euler(0f, headingDeg, 0f) * Vector3.forward;
+                Vector3 direction = Quaternion.Euler(0f, commandedHeadingDeg, 0f) * Vector3.forward;
                 targetPoint = position + direction * HeadingLookAheadM;
                 targetPoint.y = ToLocalAltitude(altitudeFt);
             }
@@ -685,8 +705,8 @@ internal sealed class AutopilotController
         flightInput.Roll = lastCommand.Roll;
         // flightInput.Throttle = lastCommand.Throttle;
         // flightInput.Afterburner = lastCommand.Afterburner;
-        // flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
-        // flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
+        flightInput.Throttle = Mathf.Clamp01(lastCommand.Throttle);
+        flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
     }
 
     private bool CheckCanEngage(out string reason)
@@ -795,6 +815,10 @@ internal sealed class AutopilotController
             GetMinimumSpeed(),
             config.MaxSpeedKt.Value
         );
+
+        commandedHeadingDeg = headingDeg;
+        commandedSpeedKt = speedKt;
+        hasCommandedSetpoints = true;
     }
 
     private void AdjustAltitude(float delta)
@@ -809,6 +833,54 @@ internal sealed class AutopilotController
     private void AdjustSpeed(float delta)
     {
         speedKt = Mathf.Clamp(speedKt + delta, GetMinimumSpeed(), config.MaxSpeedKt.Value);
+    }
+
+    private void UpdateCommandedSetpoints(float deltaTime)
+    {
+        float minSpeed = GetMinimumSpeed();
+        float targetSpeed = Mathf.Clamp(speedKt, minSpeed, config.MaxSpeedKt.Value);
+
+        if (!hasCommandedSetpoints)
+        {
+            commandedHeadingDeg = headingDeg;
+            commandedSpeedKt = targetSpeed;
+            hasCommandedSetpoints = true;
+            return;
+        }
+
+        float headingRate = config.HeadingLerpRate.Value;
+        if (headingRate <= 0f)
+        {
+            commandedHeadingDeg = headingDeg;
+        }
+        else
+        {
+            float headingT = 1f - Mathf.Exp(-headingRate * deltaTime);
+            commandedHeadingDeg = NormalizeHeading(
+                Mathf.LerpAngle(commandedHeadingDeg, headingDeg, headingT)
+            );
+
+            if (Mathf.Abs(Mathf.DeltaAngle(commandedHeadingDeg, headingDeg)) < 0.05f)
+            {
+                commandedHeadingDeg = headingDeg;
+            }
+        }
+
+        float speedRate = config.SpeedLerpRate.Value;
+        if (speedRate <= 0f)
+        {
+            commandedSpeedKt = targetSpeed;
+        }
+        else
+        {
+            float speedT = 1f - Mathf.Exp(-speedRate * deltaTime);
+            commandedSpeedKt = Mathf.Lerp(commandedSpeedKt, targetSpeed, speedT);
+
+            if (Mathf.Abs(commandedSpeedKt - targetSpeed) < 0.05f)
+            {
+                commandedSpeedKt = targetSpeed;
+            }
+        }
     }
 
     private float GetMinimumSpeed()

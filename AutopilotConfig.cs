@@ -106,6 +106,16 @@ internal sealed class AutopilotConfig
     public readonly ConfigEntry<float> SpeedStepKt;
 
     /// <summary>
+    /// How quickly the commanded heading slews toward the selected heading, in lerp rate per second.
+    /// </summary>
+    public readonly ConfigEntry<float> HeadingLerpRate;
+
+    /// <summary>
+    /// How quickly the commanded speed slews toward the selected speed, in lerp rate per second.
+    /// </summary>
+    public readonly ConfigEntry<float> SpeedLerpRate;
+
+    /// <summary>
     /// Maximum pitch command passed to the native control law.
     /// </summary>
     public readonly ConfigEntry<float> MaxPitchPower;
@@ -283,6 +293,18 @@ internal sealed class AutopilotConfig
             "SpeedStepKt",
             10f,
             "Speed change per key press, in knots."
+        );
+        HeadingLerpRate = config.Bind(
+            "Autopilot",
+            "HeadingLerpRate",
+            2f,
+            "How quickly the commanded heading moves toward the selected heading. Higher is faster."
+        );
+        SpeedLerpRate = config.Bind(
+            "Autopilot",
+            "SpeedLerpRate",
+            1.5f,
+            "How quickly the commanded speed moves toward the selected speed. Higher is faster."
         );
         MaxPitchPower = config.Bind(
             "Autopilot",
