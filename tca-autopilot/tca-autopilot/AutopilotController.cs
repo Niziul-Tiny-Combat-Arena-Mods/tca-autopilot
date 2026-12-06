@@ -199,18 +199,20 @@ internal sealed class AutopilotController
 
         if (Input.GetKeyDown(config.SyncKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchMedium);
+
             CaptureSetpoints(aircraft);
             Transient("AP SYNC\nSETPOINTS CAPTURED", 3f);
             Message("Autopilot setpoints synced.");
         }
 
-        if (Input.GetKey(config.HeadingLeftKey.Value))
+        if (Input.GetKeyDown(config.HeadingLeftKey.Value))
         {
             game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightDown);
             headingDeg = NormalizeHeading(headingDeg - config.HeadingStepDeg.Value);
         }
 
-        if (Input.GetKey(config.HeadingRightKey.Value))
+        if (Input.GetKeyDown(config.HeadingRightKey.Value))
         {
             game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightUp);
             headingDeg = NormalizeHeading(headingDeg + config.HeadingStepDeg.Value);
@@ -218,31 +220,37 @@ internal sealed class AutopilotController
 
         if (Input.GetKeyDown(config.AltitudeUpKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightUp);
             AdjustAltitude(config.AltitudeStepFt.Value);
         }
 
         if (Input.GetKeyDown(config.AltitudeDownKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightDown);
             AdjustAltitude(-config.AltitudeStepFt.Value);
         }
 
         if (Input.GetKeyDown(config.SpeedUpKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightUp);
             AdjustSpeed(config.SpeedStepKt.Value);
         }
 
         if (Input.GetKeyDown(config.SpeedDownKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchLightDown);
             AdjustSpeed(-config.SpeedStepKt.Value);
         }
 
         if (Input.GetKeyDown(config.DirectToKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchMedium);
             DirectTo();
         }
 
         if (Input.GetKeyDown(config.NextAirfieldKey.Value))
         {
+            game?.PlayerInput.SwitchAudio.Play(Falcon.Audio.SwitchSounds.SwitchMedium);
             NextAirfield();
         }
     }

@@ -4,7 +4,6 @@ using BepInEx.Logging;
 using Falcon.Game2;
 using Falcon.Game2.UI.HUD;
 using HarmonyLib;
-using UnityEngine;
 
 namespace tca_autopilot;
 

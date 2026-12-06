@@ -18,7 +18,7 @@ internal static class GameHudPatches
         "Brake",
         "Gear",
         "Flaps",
-        "AirspeedMode"
+        "AirspeedMode",
     };
 
     internal static void Postfix(GameHUD __instance)
@@ -35,7 +35,8 @@ internal static class GameHudPatches
             if (source == null)
             {
                 Plugin.Log?.LogWarning(
-                    "No suitable native HUD text was found; autopilot HUD annunciator is disabled.");
+                    "No suitable native HUD text was found; autopilot HUD annunciator is disabled."
+                );
                 return;
             }
 
@@ -55,7 +56,8 @@ internal static class GameHudPatches
         {
             FieldInfo field = hudType.GetField(
                 SourceFieldNames[i],
-                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public
+            );
 
             if (field == null || !typeof(TextMeshProUGUI).IsAssignableFrom(field.FieldType))
             {
@@ -97,7 +99,8 @@ internal static class GameHudPatches
 
         RectTransform sourceRect = source.rectTransform;
         RectTransform cloneRect = clone.rectTransform;
-        cloneRect.localPosition = sourceRect.localPosition
+        cloneRect.localPosition =
+            sourceRect.localPosition
             + new Vector3(config.HudOffsetX.Value, config.HudOffsetY.Value, 0f);
 
         clone.transform.SetSiblingIndex(source.transform.GetSiblingIndex() + 1);
