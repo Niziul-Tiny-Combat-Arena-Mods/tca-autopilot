@@ -235,7 +235,7 @@ internal static class AutopilotSetupPanel
 
     private static GameObject CreatePanel(Transform parent, Color accent)
     {
-        GameObject go = new GameObject("Panel", typeof(RectTransform), typeof(Outline));
+        GameObject go = new GameObject("Panel", typeof(RectTransform));
         go.transform.SetParent(parent, false);
 
         RectTransform rect = go.GetComponent<RectTransform>();
@@ -245,11 +245,7 @@ internal static class AutopilotSetupPanel
         rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
 
-        panelOutline = go.GetComponent<Outline>();
-        panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
-        panelOutline.effectDistance = new Vector2(2f, -2f);
-
-        GameObject backdropGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
+        GameObject backdropGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Outline));
         backdropGo.transform.SetParent(go.transform, false);
         RectTransform backdropRect = backdropGo.GetComponent<RectTransform>();
         backdropRect.anchorMin = Vector2.zero;
@@ -259,6 +255,10 @@ internal static class AutopilotSetupPanel
         panelBackdrop = backdropGo.GetComponent<Image>();
         ApplyTemplatePanelImage(panelBackdrop);
         panelBackdrop.raycastTarget = true;
+
+        panelOutline = backdropGo.GetComponent<Outline>();
+        panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
+        panelOutline.effectDistance = new Vector2(2f, -2f);
 
         GameObject contentGo = new GameObject(
             "ContentRoot",
