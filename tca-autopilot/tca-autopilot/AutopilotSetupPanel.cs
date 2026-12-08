@@ -120,6 +120,51 @@ internal static class AutopilotSetupPanel
         }
     }
 
+    private sealed class StepScrollHandler : MonoBehaviour, IScrollHandler
+    {
+        /// <summary>Reads the current configured step value.</summary>
+        public Func<float> GetValue;
+
+        /// <summary>Writes the selected step value.</summary>
+        public Action<float> SetValue;
+
+        /// <summary>Minimum allowed step value.</summary>
+        public float Min;
+
+        /// <summary>Maximum allowed step value.</summary>
+        public float Max;
+
+        /// <summary>Hint text shown after changing the step.</summary>
+        public Func<string> Hint;
+
+        public void OnScroll(PointerEventData eventData)
+        {
+            if (GetValue == null || SetValue == null || eventData == null)
+            {
+                return;
+            }
+
+            float delta = eventData.scrollDelta.y;
+            if (Mathf.Abs(delta) < 0.01f)
+            {
+                return;
+            }
+
+            float current = GetValue();
+            float next = GetNextStepValue(current, delta > 0f, Min, Max);
+            if (Mathf.Abs(next - current) < 0.001f)
+            {
+                return;
+            }
+
+            SetValue(next);
+            if (helpText != null && Hint != null)
+            {
+                helpText.text = Hint();
+            }
+        }
+    }
+
     internal static void Show()
     {
         EnsureBuilt();
@@ -412,16 +457,24 @@ internal static class AutopilotSetupPanel
             "HDG+",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.Midline
+            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°") + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.HeadingStepDeg.Value,
+            value => Plugin.Settings.HeadingStepDeg.Value = value,
+            1f,
+            1000f
         );
         CreateButton(
             colHdg,
             "HDG-",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.Midline
+            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°") + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.HeadingStepDeg.Value,
+            value => Plugin.Settings.HeadingStepDeg.Value = value,
+            1f,
+            1000f
         );
 
         Transform colAlt = CreateColumn(rowSet, TextAnchor.UpperCenter);
@@ -430,16 +483,24 @@ internal static class AutopilotSetupPanel
             "ALT+",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.Midline
+            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value) + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.AltitudeStepFt.Value,
+            value => Plugin.Settings.AltitudeStepFt.Value = value,
+            1f,
+            1000f
         );
         CreateButton(
             colAlt,
             "ALT-",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.Midline
+            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value) + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.AltitudeStepFt.Value,
+            value => Plugin.Settings.AltitudeStepFt.Value = value,
+            1f,
+            1000f
         );
 
         Transform colSpd = CreateColumn(rowSet, TextAnchor.UpperRight);
@@ -448,16 +509,24 @@ internal static class AutopilotSetupPanel
             "SPD+",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.Midline
+            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.SpeedStepKt.Value,
+            value => Plugin.Settings.SpeedStepKt.Value = value,
+            1f,
+            1000f
         );
         CreateButton(
             colSpd,
             "SPD-",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.Midline
+            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
+            TextAlignmentOptions.Midline,
+            () => Plugin.Settings.SpeedStepKt.Value,
+            value => Plugin.Settings.SpeedStepKt.Value = value,
+            1f,
+            1000f
         );
 
         modeSectionText = CreateSectionLabel(parent, "MODE", styleSource, accent);
@@ -736,7 +805,11 @@ internal static class AutopilotSetupPanel
         TextMeshProUGUI styleSource,
         Action onClick,
         Func<string> hoverHint = null,
-        TextAlignmentOptions labelAlignment = TextAlignmentOptions.Center
+        TextAlignmentOptions labelAlignment = TextAlignmentOptions.Center,
+        Func<float> getStepValue = null,
+        Action<float> setStepValue = null,
+        float stepMin = 1f,
+        float stepMax = 1000f
     )
     {
         GameObject go;
@@ -862,6 +935,20 @@ internal static class AutopilotSetupPanel
                 hint = go.AddComponent<HoverHint>();
             }
             hint.Hint = hoverHint;
+        }
+
+        if (getStepValue != null && setStepValue != null)
+        {
+            StepScrollHandler scroll = go.GetComponent<StepScrollHandler>();
+            if (scroll == null)
+            {
+                scroll = go.AddComponent<StepScrollHandler>();
+            }
+            scroll.GetValue = getStepValue;
+            scroll.SetValue = setStepValue;
+            scroll.Min = stepMin;
+            scroll.Max = stepMax;
+            scroll.Hint = hoverHint;
         }
 
         return button;
@@ -1548,6 +1635,67 @@ internal static class AutopilotSetupPanel
         {
             return HudUnits.Imperial;
         }
+    }
+
+    private static float GetNextStepValue(float current, bool increase, float min, float max)
+    {
+        int[] steps = { 1, 5, 10, 100, 1000 };
+        float clampedCurrent = Mathf.Clamp(Mathf.Round(current), min, max);
+
+        int index = -1;
+        for (int i = 0; i < steps.Length; i++)
+        {
+            if (steps[i] < min || steps[i] > max)
+            {
+                continue;
+            }
+
+            if (index < 0 || Mathf.Abs(steps[i] - clampedCurrent) < Mathf.Abs(steps[index] - clampedCurrent))
+            {
+                index = i;
+            }
+        }
+
+        if (index < 0)
+        {
+            return Mathf.Clamp(clampedCurrent, min, max);
+        }
+
+        if (Mathf.Abs(steps[index] - clampedCurrent) > 0.01f)
+        {
+            if (increase)
+            {
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    if (steps[i] >= min && steps[i] <= max && steps[i] > clampedCurrent)
+                    {
+                        return steps[i];
+                    }
+                }
+                return steps[index];
+            }
+
+            for (int i = steps.Length - 1; i >= 0; i--)
+            {
+                if (steps[i] >= min && steps[i] <= max && steps[i] < clampedCurrent)
+                {
+                    return steps[i];
+                }
+            }
+            return steps[index];
+        }
+
+        do
+        {
+            index += increase ? 1 : -1;
+        } while (index >= 0 && index < steps.Length && (steps[index] < min || steps[index] > max));
+
+        if (index < 0 || index >= steps.Length)
+        {
+            return steps[Mathf.Clamp(index, 0, steps.Length - 1)];
+        }
+
+        return steps[index];
     }
 
     private static string FormatAltitudeStep(float feet)
