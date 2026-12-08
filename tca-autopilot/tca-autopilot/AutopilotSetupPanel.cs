@@ -19,6 +19,12 @@ internal static class AutopilotSetupPanel
     /// <summary>Panel body that can be shown/hidden.</summary>
     private static GameObject panel;
 
+    /// <summary>Backdrop image for the panel (gauge-style).</summary>
+    private static Image panelBackdrop;
+
+    /// <summary>Content root inside the panel.</summary>
+    private static RectTransform contentRoot;
+
     /// <summary>Status text showing engagement and mode.</summary>
     private static TextMeshProUGUI statusText;
 
@@ -133,6 +139,8 @@ internal static class AutopilotSetupPanel
         setpointsSectionText = null;
         navSectionText = null;
         helpText = null;
+        panelBackdrop = null;
+        contentRoot = null;
         templateButton = null;
         templatePanelImage = null;
     }
@@ -220,20 +228,14 @@ internal static class AutopilotSetupPanel
         scaler.matchWidthOrHeight = 0.5f;
 
         panel = CreatePanel(root.transform, accent);
-        BuildContent(panel.transform, styleSource, accent);
+        BuildContent(contentRoot != null ? contentRoot : panel.transform, styleSource, accent);
         ApplyHudLayout();
         EnsureEventSystem();
     }
 
     private static GameObject CreatePanel(Transform parent, Color accent)
     {
-        GameObject go = new GameObject(
-            "Panel",
-            typeof(RectTransform),
-            typeof(Image),
-            typeof(Outline),
-            typeof(VerticalLayoutGroup)
-        );
+        GameObject go = new GameObject("Panel", typeof(RectTransform), typeof(Outline));
         go.transform.SetParent(parent, false);
 
         RectTransform rect = go.GetComponent<RectTransform>();
@@ -242,18 +244,36 @@ internal static class AutopilotSetupPanel
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
-        ApplyHudScale(rect);
-
-        Image bg = go.GetComponent<Image>();
-        ApplyTemplatePanelImage(bg);
-        bg.raycastTarget = true;
 
         panelOutline = go.GetComponent<Outline>();
         panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
         panelOutline.effectDistance = new Vector2(2f, -2f);
 
-        VerticalLayoutGroup layout = go.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(24, 24, 20, 20);
+        GameObject backdropGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
+        backdropGo.transform.SetParent(go.transform, false);
+        RectTransform backdropRect = backdropGo.GetComponent<RectTransform>();
+        backdropRect.anchorMin = Vector2.zero;
+        backdropRect.anchorMax = Vector2.one;
+        backdropRect.offsetMin = Vector2.zero;
+        backdropRect.offsetMax = Vector2.zero;
+        panelBackdrop = backdropGo.GetComponent<Image>();
+        ApplyTemplatePanelImage(panelBackdrop);
+        panelBackdrop.raycastTarget = true;
+
+        GameObject contentGo = new GameObject(
+            "ContentRoot",
+            typeof(RectTransform),
+            typeof(VerticalLayoutGroup)
+        );
+        contentGo.transform.SetParent(go.transform, false);
+        contentRoot = contentGo.GetComponent<RectTransform>();
+        contentRoot.anchorMin = Vector2.zero;
+        contentRoot.anchorMax = Vector2.one;
+        contentRoot.offsetMin = new Vector2(24f, 20f);
+        contentRoot.offsetMax = new Vector2(-24f, -20f);
+
+        VerticalLayoutGroup layout = contentGo.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(0, 0, 0, 0);
         layout.spacing = 12f;
         layout.childAlignment = TextAnchor.UpperCenter;
         layout.childControlWidth = true;
@@ -430,7 +450,8 @@ internal static class AutopilotSetupPanel
             "CLOSE",
             styleSource,
             () => Plugin.Controller?.CloseSetupPanel(),
-            () => "Close panel (" + KeyLabel(Plugin.Settings?.SetupPanelKey.Value, KeyCode.F11) + ")"
+            () =>
+                "Close panel (" + KeyLabel(Plugin.Settings?.SetupPanelKey.Value, KeyCode.F11) + ")"
         );
 
         helpText = CreateLabel(
@@ -782,11 +803,50 @@ internal static class AutopilotSetupPanel
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = style == HudStyle.HMD ? new Vector2(0f, 120f) : Vector2.zero;
 
+        ApplyBorder(border);
+    }
+
+    private static void ApplyBorder(InstrumentBorder border)
+    {
+        // Gauge-style border behavior (similar to GameHUDGauge.SetBorder).
+        if (panelBackdrop != null)
+        {
+            if (border == InstrumentBorder.Clear)
+            {
+                panelBackdrop.enabled = false;
+            }
+            else
+            {
+                panelBackdrop.enabled = true;
+                ApplyTemplatePanelImage(panelBackdrop);
+                if (border == InstrumentBorder.Transparent)
+                {
+                    Color c = panelBackdrop.color;
+                    c.a = Mathf.Max(c.a, 0.5f);
+                    panelBackdrop.color = c;
+                }
+            }
+        }
+
         if (panelOutline != null)
         {
             panelOutline.enabled = border != InstrumentBorder.Clear;
             float d = border == InstrumentBorder.Borders ? 2f : 1f;
             panelOutline.effectDistance = new Vector2(d, -d);
+        }
+
+        if (contentRoot != null)
+        {
+            if (border == InstrumentBorder.Borders)
+            {
+                contentRoot.offsetMin = new Vector2(28f, 24f);
+                contentRoot.offsetMax = new Vector2(-28f, -24f);
+            }
+            else
+            {
+                contentRoot.offsetMin = new Vector2(24f, 20f);
+                contentRoot.offsetMax = new Vector2(-24f, -20f);
+            }
         }
     }
 
