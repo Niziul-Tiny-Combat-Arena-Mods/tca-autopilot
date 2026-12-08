@@ -245,7 +245,12 @@ internal static class AutopilotSetupPanel
         rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
 
-        GameObject backdropGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject backdropGo = new GameObject(
+            "Backdrop",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(Outline)
+        );
         backdropGo.transform.SetParent(go.transform, false);
         RectTransform backdropRect = backdropGo.GetComponent<RectTransform>();
         backdropRect.anchorMin = Vector2.zero;
@@ -288,7 +293,7 @@ internal static class AutopilotSetupPanel
     {
         titleText = CreateLabel(
             parent,
-            "AUTOPILOT SETUP",
+            "AUTOPILOT SETUP - v0.1.1 by niziul",
             styleSource,
             32f,
             FontStyles.Bold,
@@ -577,9 +582,7 @@ internal static class AutopilotSetupPanel
         label.alignment = alignment;
         label.color = color;
         label.raycastTarget = false;
-#pragma warning disable 0618
-        label.enableWordWrapping = false;
-#pragma warning restore 0618
+        label.textWrappingMode = TextWrappingModes.NoWrap;
 
         LayoutElement le = go.GetComponent<LayoutElement>();
         le.preferredHeight = preferredHeight;
@@ -697,9 +700,8 @@ internal static class AutopilotSetupPanel
             label.text = text;
             label.alignment = labelAlignment;
             label.raycastTarget = false;
-#pragma warning disable 0618
-            label.enableWordWrapping = false;
-#pragma warning restore 0618
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+
             if (styleSource != null)
             {
                 ApplyStyle(label, styleSource);
@@ -974,9 +976,9 @@ internal static class AutopilotSetupPanel
                 }
             }
 
-#pragma warning disable 0618
-            TextMeshProUGUI[] texts = UnityEngine.Object.FindObjectsOfType<TextMeshProUGUI>(true);
-#pragma warning restore 0618
+            TextMeshProUGUI[] texts = UnityEngine.Object.FindObjectsByType<TextMeshProUGUI>(
+                FindObjectsSortMode.None
+            );
             for (int i = 0; i < texts.Length; i++)
             {
                 TextMeshProUGUI text = texts[i];
@@ -1188,9 +1190,7 @@ internal static class AutopilotSetupPanel
                 return;
             }
 
-#pragma warning disable 0618
-            EventSystem existing = UnityEngine.Object.FindObjectOfType<EventSystem>();
-#pragma warning restore 0618
+            EventSystem existing = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
             if (existing != null)
             {
                 return;
