@@ -258,7 +258,7 @@ internal static class AutopilotSetupPanel
         backdropRect.offsetMin = Vector2.zero;
         backdropRect.offsetMax = Vector2.zero;
         panelBackdrop = backdropGo.GetComponent<Image>();
-        ApplyTemplatePanelImage(panelBackdrop);
+        ApplyTemplatePanelImage(panelBackdrop, InstrumentBorder.Transparent);
         panelBackdrop.raycastTarget = true;
 
         panelOutline = backdropGo.GetComponent<Outline>();
@@ -810,24 +810,23 @@ internal static class AutopilotSetupPanel
 
     private static void ApplyBorder(InstrumentBorder border)
     {
-        // Gauge-style border behavior (similar to GameHUDGauge.SetBorder).
+        // Mirror native GameHUDGauge.SetBorder behavior (visibility/padding/size semantics).
+        if (panel != null)
+        {
+            RectTransform rect = panel.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                Vector2 size = rect.sizeDelta;
+                // Preserve HUD-aspect width; map border mode to the gauge-like height.
+                size.y = border == InstrumentBorder.Borders ? 620f : 580f;
+                rect.sizeDelta = size;
+            }
+        }
+
         if (panelBackdrop != null)
         {
-            if (border == InstrumentBorder.Clear)
-            {
-                panelBackdrop.enabled = false;
-            }
-            else
-            {
-                panelBackdrop.enabled = true;
-                ApplyTemplatePanelImage(panelBackdrop);
-                if (border == InstrumentBorder.Transparent)
-                {
-                    Color c = panelBackdrop.color;
-                    c.a = Mathf.Max(c.a, 0.5f);
-                    panelBackdrop.color = c;
-                }
-            }
+            panelBackdrop.enabled = true;
+            ApplyTemplatePanelImage(panelBackdrop, border);
         }
 
         if (panelOutline != null)
@@ -839,15 +838,28 @@ internal static class AutopilotSetupPanel
 
         if (contentRoot != null)
         {
-            if (border == InstrumentBorder.Borders)
+            switch (border)
             {
-                contentRoot.offsetMin = new Vector2(28f, 24f);
-                contentRoot.offsetMax = new Vector2(-28f, -24f);
+                case InstrumentBorder.Clear:
+                case InstrumentBorder.Transparent:
+                    contentRoot.offsetMin = new Vector2(24f, 20f);
+                    contentRoot.offsetMax = new Vector2(-24f, -20f);
+                    break;
+                default:
+                    // Borders: inset content like native gauge.
+                    contentRoot.offsetMin = new Vector2(44f, 40f);
+                    contentRoot.offsetMax = new Vector2(-44f, -40f);
+                    break;
             }
-            else
+        }
+
+        // Native gauges hide title in Clear/Transparent and show it in Borders.
+        if (titleText != null)
+        {
+            titleText.enabled = border == InstrumentBorder.Borders;
+            if (titleText.TryGetComponent(out LayoutElement titleLayout))
             {
-                contentRoot.offsetMin = new Vector2(24f, 20f);
-                contentRoot.offsetMax = new Vector2(-24f, -20f);
+                titleLayout.ignoreLayout = !titleText.enabled;
             }
         }
     }
@@ -1161,7 +1173,7 @@ internal static class AutopilotSetupPanel
         return bestNamed ?? bestSprite ?? bestAny;
     }
 
-    private static void ApplyTemplatePanelImage(Image target)
+    private static void ApplyTemplatePanelImage(Image target, InstrumentBorder border)
     {
         if (target == null)
         {
@@ -1170,15 +1182,40 @@ internal static class AutopilotSetupPanel
 
         if (templatePanelImage == null)
         {
-            target.color = new Color(0.10f, 0.12f, 0.15f, 0.90f);
+            // Native gauge-like fallback: black/transparent by border mode.
+            target.sprite = null;
+            target.type = Image.Type.Simple;
+            target.material = null;
+            target.raycastTarget = true;
+            target.color = border switch
+            {
+                InstrumentBorder.Clear => new Color(0f, 0f, 0f, 0f),
+                InstrumentBorder.Transparent => new Color(0f, 0f, 0f, 0.5f),
+                _ => new Color(1f, 1f, 1f, 1f),
+            };
             return;
         }
 
         target.sprite = templatePanelImage.sprite;
         target.type = templatePanelImage.type;
-        target.color = templatePanelImage.color;
         target.material = templatePanelImage.material;
         target.raycastTarget = true;
+
+        Color c = templatePanelImage.color;
+        switch (border)
+        {
+            case InstrumentBorder.Clear:
+                c.a = 0f;
+                break;
+            case InstrumentBorder.Transparent:
+                c.a = Mathf.Clamp01(Mathf.Max(c.a, 0.5f));
+                break;
+            default:
+                c.a = Mathf.Max(c.a, 0.9f);
+                break;
+        }
+
+        target.color = c;
     }
 
     private static void EnsureEventSystem()
