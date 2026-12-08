@@ -457,7 +457,10 @@ internal static class AutopilotSetupPanel
             "HDG+",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°") + " (scroll: step)",
+            () =>
+                "Heading +"
+                + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
+                + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.HeadingStepDeg.Value,
             value => Plugin.Settings.HeadingStepDeg.Value = value,
@@ -469,7 +472,10 @@ internal static class AutopilotSetupPanel
             "HDG-",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°") + " (scroll: step)",
+            () =>
+                "Heading -"
+                + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
+                + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.HeadingStepDeg.Value,
             value => Plugin.Settings.HeadingStepDeg.Value = value,
@@ -483,7 +489,10 @@ internal static class AutopilotSetupPanel
             "ALT+",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value) + " (scroll: step)",
+            () =>
+                "Altitude +"
+                + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value)
+                + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.AltitudeStepFt.Value,
             value => Plugin.Settings.AltitudeStepFt.Value = value,
@@ -495,7 +504,10 @@ internal static class AutopilotSetupPanel
             "ALT-",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value) + " (scroll: step)",
+            () =>
+                "Altitude -"
+                + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value)
+                + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.AltitudeStepFt.Value,
             value => Plugin.Settings.AltitudeStepFt.Value = value,
@@ -509,7 +521,8 @@ internal static class AutopilotSetupPanel
             "SPD+",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
+            () =>
+                "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.SpeedStepKt.Value,
             value => Plugin.Settings.SpeedStepKt.Value = value,
@@ -521,7 +534,8 @@ internal static class AutopilotSetupPanel
             "SPD-",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
+            () =>
+                "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value) + " (scroll: step)",
             TextAlignmentOptions.Midline,
             () => Plugin.Settings.SpeedStepKt.Value,
             value => Plugin.Settings.SpeedStepKt.Value = value,
@@ -1650,7 +1664,10 @@ internal static class AutopilotSetupPanel
                 continue;
             }
 
-            if (index < 0 || Mathf.Abs(steps[i] - clampedCurrent) < Mathf.Abs(steps[index] - clampedCurrent))
+            if (
+                index < 0
+                || Mathf.Abs(steps[i] - clampedCurrent) < Mathf.Abs(steps[index] - clampedCurrent)
+            )
             {
                 index = i;
             }
