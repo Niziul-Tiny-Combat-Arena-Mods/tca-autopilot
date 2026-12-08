@@ -74,8 +74,11 @@ internal static class AutopilotSetupPanel
     /// <summary>Setpoints section label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI setpointsSectionText;
 
-    /// <summary>Navigation/control section label tinted with the game instrument accent color.</summary>
-    private static TextMeshProUGUI navSectionText;
+    /// <summary>Navigation section label tinted with the game instrument accent color.</summary>
+    private static TextMeshProUGUI navigationSectionText;
+
+    /// <summary>Control section label tinted with the game instrument accent color.</summary>
+    private static TextMeshProUGUI controlSectionText;
 
     /// <summary>Bottom help text that also shows hover hints.</summary>
     private static TextMeshProUGUI helpText;
@@ -152,7 +155,8 @@ internal static class AutopilotSetupPanel
         versionText = null;
         modeSectionText = null;
         setpointsSectionText = null;
-        navSectionText = null;
+        navigationSectionText = null;
+        controlSectionText = null;
         helpText = null;
         panelBackdrop = null;
         contentRoot = null;
@@ -309,38 +313,6 @@ internal static class AutopilotSetupPanel
             30f
         );
 
-        Transform rowValues = CreateRow(parent, 34f);
-
-        headingValueText = CreateLabel(
-            rowValues,
-            "HDG 000",
-            styleSource,
-            24f,
-            FontStyles.Normal,
-            accent,
-            TextAlignmentOptions.MidlineLeft,
-            34f
-        );
-        altitudeValueText = CreateLabel(
-            rowValues,
-            "ALT 0 FT",
-            styleSource,
-            24f,
-            FontStyles.Normal,
-            accent,
-            TextAlignmentOptions.Midline,
-            34f
-        );
-        speedValueText = CreateLabel(
-            rowValues,
-            "SPD 0 KT",
-            styleSource,
-            24f,
-            FontStyles.Normal,
-            accent,
-            TextAlignmentOptions.MidlineRight,
-            34f
-        );
         destinationText = CreateLabel(
             parent,
             "DEST  None",
@@ -350,6 +322,97 @@ internal static class AutopilotSetupPanel
             new Color(accent.r, accent.g, accent.b, 0.85f),
             TextAlignmentOptions.Center,
             24f
+        );
+
+        Transform rowValues = CreateRow(parent, 34f);
+
+        headingValueText = CreateLabel(
+            rowValues,
+            "HDG 000",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            accent,
+            TextAlignmentOptions.BaselineLeft,
+            34f
+        );
+        altitudeValueText = CreateLabel(
+            rowValues,
+            "ALT 0 FT",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            accent,
+            TextAlignmentOptions.Baseline,
+            34f
+        );
+        speedValueText = CreateLabel(
+            rowValues,
+            "SPD 0 KT",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            accent,
+            TextAlignmentOptions.BaselineRight,
+            34f
+        );
+
+        setpointsSectionText = CreateSectionLabel(parent, "SETPOINTS", styleSource, accent);
+        Transform rowSet = CreateRow(parent, 100f);
+        rowSet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+
+        Transform colHdg = CreateColumn(rowSet, TextAnchor.UpperLeft);
+        CreateButton(
+            colHdg,
+            "HDG+",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
+            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            TextAlignmentOptions.Midline
+        );
+        CreateButton(
+            colHdg,
+            "HDG-",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
+            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            TextAlignmentOptions.Midline
+        );
+
+        Transform colAlt = CreateColumn(rowSet, TextAnchor.UpperCenter);
+        CreateButton(
+            colAlt,
+            "ALT+",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
+            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
+            TextAlignmentOptions.Midline
+        );
+        CreateButton(
+            colAlt,
+            "ALT-",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
+            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
+            TextAlignmentOptions.Midline
+        );
+
+        Transform colSpd = CreateColumn(rowSet, TextAnchor.UpperRight);
+        CreateButton(
+            colSpd,
+            "SPD+",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
+            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
+            TextAlignmentOptions.Midline
+        );
+        CreateButton(
+            colSpd,
+            "SPD-",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
+            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
+            TextAlignmentOptions.Midline
         );
 
         modeSectionText = CreateSectionLabel(parent, "MODE", styleSource, accent);
@@ -379,68 +442,35 @@ internal static class AutopilotSetupPanel
             )
             .GetComponent<Image>();
 
-        setpointsSectionText = CreateSectionLabel(parent, "SETPOINTS", styleSource, accent);
-        Transform rowSet = CreateRow(parent, 100f);
-        rowSet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-
-        Transform colHdg = CreateColumn(rowSet, TextAnchor.UpperLeft);
+        navigationSectionText = CreateSectionLabel(parent, "NAVIGATION", styleSource, accent);
+        Transform rowNavigation = CreateRow(parent, 48f);
         CreateButton(
-            colHdg,
-            "HDG+",
+            rowNavigation,
+            "DIRECT TO",
             styleSource,
-            () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.Center
+            () => Plugin.Controller?.UiDirectTo(),
+            () => "Navigate to selected destination"
         );
         CreateButton(
-            colHdg,
-            "HDG-",
+            rowNavigation,
+            "NEXT AIRFIELD",
             styleSource,
-            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
-            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.Center
-        );
-
-        Transform colAlt = CreateColumn(rowSet, TextAnchor.UpperCenter);
-        CreateButton(
-            colAlt,
-            "ALT+",
-            styleSource,
-            () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.Center
+            () => Plugin.Controller?.UiNextAirfield(),
+            () => "Cycle to next airfield"
         );
         CreateButton(
-            colAlt,
-            "ALT-",
+            rowNavigation,
+            "SYNC",
             styleSource,
-            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
-            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.Center
+            () => Plugin.Controller?.UiSync(),
+            () => "Sync setpoints to current flight state"
         );
 
-        Transform colSpd = CreateColumn(rowSet, TextAnchor.UpperRight);
-        CreateButton(
-            colSpd,
-            "SPD+",
-            styleSource,
-            () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.Center
-        );
-        CreateButton(
-            colSpd,
-            "SPD-",
-            styleSource,
-            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
-            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.Center
-        );
+        controlSectionText = CreateSectionLabel(parent, "CONTROL", styleSource, accent);
+        Transform rowControl = CreateRow(parent, 48f);
 
-        navSectionText = CreateSectionLabel(parent, "NAVIGATION / CONTROL", styleSource, accent);
-        Transform rowNav = CreateRow(parent, 48f);
         Button engageButton = CreateButton(
-            rowNav,
+            rowControl,
             "ENGAGE",
             styleSource,
             () => Plugin.Controller?.UiToggleEngage(),
@@ -448,29 +478,9 @@ internal static class AutopilotSetupPanel
         );
         engageButtonImage = engageButton.GetComponent<Image>();
         engageButtonText = engageButton.GetComponentInChildren<TextMeshProUGUI>();
+
         CreateButton(
-            rowNav,
-            "DIRECT TO",
-            styleSource,
-            () => Plugin.Controller?.UiDirectTo(),
-            () => "Navigate to selected destination"
-        );
-        CreateButton(
-            rowNav,
-            "NEXT AIRFIELD",
-            styleSource,
-            () => Plugin.Controller?.UiNextAirfield(),
-            () => "Cycle to next airfield"
-        );
-        CreateButton(
-            rowNav,
-            "SYNC",
-            styleSource,
-            () => Plugin.Controller?.UiSync(),
-            () => "Sync setpoints to current flight state"
-        );
-        CreateButton(
-            rowNav,
+            rowControl,
             "CLOSE",
             styleSource,
             () => Plugin.Controller?.CloseSetupPanel(),
@@ -817,7 +827,10 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        SetButtonChromeColor(image.gameObject, active ? GetActiveButtonColor(accent) : GetButtonBaseColor(accent));
+        SetButtonChromeColor(
+            image.gameObject,
+            active ? GetActiveButtonColor(accent) : GetButtonBaseColor(accent)
+        );
     }
 
     private static void SetButtonChromeColor(GameObject buttonObject, Color color)
@@ -1022,7 +1035,8 @@ internal static class AutopilotSetupPanel
 
         SetSectionAccent(modeSectionText, accent);
         SetSectionAccent(setpointsSectionText, accent);
-        SetSectionAccent(navSectionText, accent);
+        SetSectionAccent(navigationSectionText, accent);
+        SetSectionAccent(controlSectionText, accent);
         ApplyAccentToButtons(accent);
     }
 
