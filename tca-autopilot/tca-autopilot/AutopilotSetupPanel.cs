@@ -310,8 +310,6 @@ internal static class AutopilotSetupPanel
         );
 
         Transform rowValues = CreateRow(parent, 34f);
-        // rowValues.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-        // rowValues.GetComponent<HorizontalLayoutGroup>().spacing = 16f;
 
         headingValueText = CreateLabel(
             rowValues,
@@ -320,7 +318,7 @@ internal static class AutopilotSetupPanel
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.BaselineLeft,
+            TextAlignmentOptions.MidlineLeft,
             34f
         );
         altitudeValueText = CreateLabel(
@@ -330,10 +328,9 @@ internal static class AutopilotSetupPanel
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.Center,
+            TextAlignmentOptions.Midline,
             34f
         );
-
         speedValueText = CreateLabel(
             rowValues,
             "SPD 0 KT",
@@ -341,7 +338,7 @@ internal static class AutopilotSetupPanel
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.BaselineRight,
+            TextAlignmentOptions.MidlineRight,
             34f
         );
         destinationText = CreateLabel(
