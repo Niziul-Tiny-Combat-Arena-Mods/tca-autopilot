@@ -32,7 +32,8 @@ weapons, sensors, gear, flaps, brakes, nozzle, or engine state.
 - **Native HUD annunciator** - a cloned TCA HUD text element shows mode,
   setpoints, and nav distance.
 - **Setup panel** - a paused, mouse-only in-game panel for engaging the
-  autopilot and adjusting mode/setpoints.
+  autopilot and adjusting mode/setpoints. Hover a `HDG/ALT/SPD +/-` button and
+  use the mouse wheel to change that axis's step size (`1/5/10/100/1000`).
 - **Cockpit messages** - engage, disengage, mode changes, and destination
   selection are reported through the normal flight-message system.
 - **Safety disengages** - pilot stick input, ground contact, landing
@@ -50,13 +51,15 @@ automation, mouse-director mode, and independent PID control laws.
 | `F7` | Cycle HDG -> NAV -> ORBIT |
 | `F8` | Sync setpoints to current heading, altitude, and speed |
 | `[` / `]` | Heading -/+ step |
-| `PageUp` / `PageDown` | Altitude +/- 1,000 ft |
-| `Home` / `End` | Speed +/- 10 kt |
+| `PageUp` / `PageDown` | Altitude +/- step |
+| `Home` / `End` | Speed +/- step |
 | `F9` | Direct-to: locked radar target, otherwise nearest friendly airfield |
 | `F10` | Next friendly airfield |
 | `F11` | Open/close the paused mouse-only setup panel |
 
-All keys are configurable in `BepInEx/config/tca-autopilot.cfg`.
+All keys are configurable in `BepInEx/config/tca-autopilot.cfg`. In the setup
+panel, mouse-wheel scrolling over a `HDG/ALT/SPD +/-` button changes that step
+size (`1/5/10/100/1000`).
 
 ## Modes
 
@@ -115,7 +118,9 @@ Enabled = true
 DefaultMode = Heading
 UseNativeHud = true
 UseIndicatedSpeed = true
+AutoThrottle = false
 AllowAfterburner = false
+VerboseLogging = false
 
 [Keys]
 Toggle = F6
@@ -129,12 +134,17 @@ SpeedUp = Home
 SpeedDown = End
 DirectTo = F9
 NextAirfield = F10
+SetupPanel = F11
 
 [Autopilot]
-HeadingStepDeg = 5
+HeadingStepDeg = 1
 AltitudeStepFt = 1000
 SpeedStepKt = 10
+HeadingLerpRate = 1
+SpeedLerpRate = 0.5
 MaxPitchPower = 0.8
+MaxRollPower = 0.6
+LowSpeedYawBoost = 3.6
 NavCaptureRadiusM = 2000
 
 [Hud]
@@ -155,7 +165,9 @@ OverspeedMarginKt = 50
 ```
 
 `HeadingStepDeg`, `AltitudeStepFt`, and `SpeedStepKt` control how much each key
-press changes the setpoint.
+press (or setup-panel `+/-` click) changes the setpoint. The setup panel can
+also change these step values by mouse-wheel scrolling over the corresponding
+button (`1/5/10/100/1000`).
 
 `NavCaptureRadiusM` is the horizontal distance at which a NAV destination is
 treated as reached.
@@ -190,14 +202,17 @@ The output is `tca-autopilot/tca-autopilot/bin/Release/net472/tca-autopilot.dll`
   `OffsetX` / `OffsetY`.
 - Extreme time acceleration can reduce autopilot precision. The controller
   caps its catch-up steps per frame so it cannot spiral.
-- The keyboard interface is the v0.1 interface. A paused, mouse-only setup panel
-  is planned for v0.1.1, followed by an optional mouse-director mode.
+- The keyboard interface remains the v0.1 baseline. v0.1.1 adds a paused,
+  mouse-only setup panel; an optional mouse-director mode is still planned.
 
 ## Changelog
 
 ### 0.1.1
 
-- Added a paused, mouse-only setup panel (default `F11`).
+- Added a paused, mouse-only setup panel (default `F11`) with native TCA
+  HUD-style styling and HUD settings mapping.
+- Added mouse-wheel adjustment for HDG/ALT/SPD step sizes in the setup panel
+  (`1/5/10/100/1000`).
 - Added speed-sensitive turn blending (more yaw / less roll at low speed).
 - Added optional auto-throttle (disabled by default).
 
