@@ -1,5 +1,6 @@
 using System;
 using Falcon.Game2;
+using Falcon.Game2.UI;
 using Falcon.Game2.UI.HUD;
 using TMPro;
 using UnityEngine;
@@ -734,9 +735,11 @@ internal static class AutopilotSetupPanel
 
             if (templatePanelImage == null)
             {
-#pragma warning disable 0618
-                ModalConfirmDialog confirm = UnityEngine.Object.FindObjectOfType<ModalConfirmDialog>(true);
-#pragma warning restore 0618
+                ModalConfirmDialog confirm =
+                    UnityEngine.Object.FindFirstObjectByType<ModalConfirmDialog>(
+                        FindObjectsInactive.Include
+                    );
+
                 templatePanelImage = FindTemplatePanelImage(confirm);
                 if (templatePanelImage == null)
                 {
@@ -825,7 +828,8 @@ internal static class AutopilotSetupPanel
                 bestSpriteArea = area;
             }
 
-            string name = img.gameObject != null ? img.gameObject.name.ToLowerInvariant() : string.Empty;
+            string name =
+                img.gameObject != null ? img.gameObject.name.ToLowerInvariant() : string.Empty;
             bool named =
                 name.Contains("panel")
                 || name.Contains("background")
