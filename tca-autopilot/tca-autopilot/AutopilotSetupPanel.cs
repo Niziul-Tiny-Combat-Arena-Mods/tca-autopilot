@@ -26,11 +26,20 @@ internal static class AutopilotSetupPanel
     /// <summary>Content root inside the panel.</summary>
     private static RectTransform contentRoot;
 
+    /// <summary>Top title bar overlaid on the backdrop.</summary>
+    private static RectTransform titleBar;
+
     /// <summary>Status text showing engagement and mode.</summary>
     private static TextMeshProUGUI statusText;
 
-    /// <summary>Text showing current heading/altitude/speed setpoints.</summary>
-    private static TextMeshProUGUI valuesText;
+    /// <summary>Heading setpoint value label.</summary>
+    private static TextMeshProUGUI headingValueText;
+
+    /// <summary>Altitude setpoint value label.</summary>
+    private static TextMeshProUGUI altitudeValueText;
+
+    /// <summary>Speed setpoint value label.</summary>
+    private static TextMeshProUGUI speedValueText;
 
     /// <summary>Text showing active nav destination.</summary>
     private static TextMeshProUGUI destinationText;
@@ -55,6 +64,9 @@ internal static class AutopilotSetupPanel
 
     /// <summary>Title label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI titleText;
+
+    /// <summary>Version label tinted with the game instrument accent color.</summary>
+    private static TextMeshProUGUI versionText;
 
     /// <summary>Mode section label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI modeSectionText;
@@ -127,7 +139,9 @@ internal static class AutopilotSetupPanel
         root = null;
         panel = null;
         statusText = null;
-        valuesText = null;
+        headingValueText = null;
+        altitudeValueText = null;
+        speedValueText = null;
         destinationText = null;
         engageButtonText = null;
         engageButtonImage = null;
@@ -135,12 +149,17 @@ internal static class AutopilotSetupPanel
         modeNavImage = null;
         modeOrbitImage = null;
         titleText = null;
+        versionText = null;
         modeSectionText = null;
         setpointsSectionText = null;
         navSectionText = null;
         helpText = null;
         panelBackdrop = null;
         contentRoot = null;
+        titleBar = null;
+        headingValueText = null;
+        altitudeValueText = null;
+        speedValueText = null;
         templateButton = null;
         templatePanelImage = null;
     }
@@ -162,10 +181,7 @@ internal static class AutopilotSetupPanel
             statusText.color = controller.IsEngaged ? accent : new Color(0.75f, 0.78f, 0.82f, 1f);
         }
 
-        if (valuesText != null)
-        {
-            valuesText.text = FormatValues(controller);
-        }
+        ApplyValues(controller);
 
         if (destinationText != null)
         {
@@ -287,16 +303,7 @@ internal static class AutopilotSetupPanel
 
     private static void BuildContent(Transform parent, TextMeshProUGUI styleSource, Color accent)
     {
-        titleText = CreateLabel(
-            parent,
-            "AUTOPILOT SETUP - v0.1.1 by niziul",
-            styleSource,
-            32f,
-            FontStyles.Bold,
-            accent,
-            TextAlignmentOptions.Center,
-            42f
-        );
+        CreateTitleBar(styleSource, accent);
 
         statusText = CreateLabel(
             parent,
@@ -308,9 +315,34 @@ internal static class AutopilotSetupPanel
             TextAlignmentOptions.Center,
             30f
         );
-        valuesText = CreateLabel(
-            parent,
-            "HDG  <b>000</b>    ALT  <b>0 FT</b>    SPD  <b>0 KT</b>",
+
+        Transform rowValues = CreateRow(parent, 34f);
+        rowValues.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        rowValues.GetComponent<HorizontalLayoutGroup>().spacing = 16f;
+
+        headingValueText = CreateLabel(
+            rowValues,
+            "HDG  <b>000</b>",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            accent,
+            TextAlignmentOptions.Center,
+            34f
+        );
+        altitudeValueText = CreateLabel(
+            rowValues,
+            "ALT  <b>0 FT</b>",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            accent,
+            TextAlignmentOptions.Center,
+            34f
+        );
+        speedValueText = CreateLabel(
+            rowValues,
+            "SPD  <b>0 KT</b>",
             styleSource,
             24f,
             FontStyles.Normal,
@@ -548,6 +580,71 @@ internal static class AutopilotSetupPanel
         go.transform.SetParent(parent, false);
         LayoutElement le = go.GetComponent<LayoutElement>();
         le.flexibleWidth = 1f;
+    }
+
+    private static void CreateTitleBar(TextMeshProUGUI styleSource, Color accent)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        GameObject go = new GameObject(
+            "TitleBar",
+            typeof(RectTransform),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement)
+        );
+        go.transform.SetParent(panel.transform, false);
+        go.transform.SetAsLastSibling(); // render over backdrop
+
+        titleBar = go.GetComponent<RectTransform>();
+        titleBar.anchorMin = new Vector2(0f, 1f);
+        titleBar.anchorMax = new Vector2(1f, 1f);
+        titleBar.pivot = new Vector2(0.5f, 1f);
+        titleBar.anchoredPosition = new Vector2(0f, -14f);
+        titleBar.sizeDelta = new Vector2(0f, 42f);
+
+        HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(20, 20, 0, 0);
+        layout.spacing = 10f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = false;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.ignoreLayout = true;
+
+        // Title + version centered together on the backdrop (native gauge title is centered).
+        titleText = CreateLabel(
+            go.transform,
+            "AUTOPILOT SETUP",
+            styleSource,
+            28f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Center,
+            42f
+        );
+        LayoutElement titleLe = titleText.GetComponent<LayoutElement>();
+        titleLe.preferredWidth = -1f;
+        titleLe.flexibleWidth = 0f;
+
+        versionText = CreateLabel(
+            go.transform,
+            "v0.1.1 by niziul",
+            styleSource,
+            14f,
+            FontStyles.Bold,
+            new Color(accent.r, accent.g, accent.b, 0.9f),
+            TextAlignmentOptions.Center,
+            42f
+        );
+        LayoutElement versionLe = versionText.GetComponent<LayoutElement>();
+        versionLe.preferredWidth = -1f;
+        versionLe.flexibleWidth = 0f;
     }
 
     private static TextMeshProUGUI CreateLabel(
@@ -867,13 +964,18 @@ internal static class AutopilotSetupPanel
         }
 
         // Native gauges hide title in Clear/Transparent and show it in Borders.
-        if (titleText != null)
+        bool showTitle = border == InstrumentBorder.Borders;
+        if (titleBar != null)
         {
-            titleText.enabled = border == InstrumentBorder.Borders;
-            if (titleText.TryGetComponent(out LayoutElement titleLayout))
-            {
-                titleLayout.ignoreLayout = !titleText.enabled;
-            }
+            titleBar.gameObject.SetActive(showTitle);
+        }
+        if (titleText != null) titleText.enabled = showTitle;
+        if (versionText != null) versionText.enabled = showTitle;
+
+        if (contentRoot != null && border == InstrumentBorder.Borders)
+        {
+            // Leave room for the title bar over the backdrop.
+            contentRoot.offsetMax = new Vector2(-44f, -64f);
         }
     }
 
@@ -886,10 +988,14 @@ internal static class AutopilotSetupPanel
             titleText.color = accent;
         }
 
-        if (valuesText != null)
+        if (versionText != null)
         {
-            valuesText.color = accent;
+            versionText.color = new Color(accent.r, accent.g, accent.b, 0.9f);
         }
+
+        if (headingValueText != null) headingValueText.color = accent;
+        if (altitudeValueText != null) altitudeValueText.color = accent;
+        if (speedValueText != null) speedValueText.color = accent;
 
         if (destinationText != null)
         {
@@ -1341,7 +1447,7 @@ internal static class AutopilotSetupPanel
         return new Color(0.35f, 0.85f, 0.45f, 1f);
     }
 
-    private static string FormatValues(AutopilotController controller)
+    private static void ApplyValues(AutopilotController controller)
     {
         HudUnits units = GetHudUnits();
         int altitude = Mathf.RoundToInt(controller.AltitudeFt);
@@ -1357,17 +1463,12 @@ internal static class AutopilotSetupPanel
             spdUnit = "KM/H";
         }
 
-        return "HDG  <b>"
-            + FormatHeading(controller.HeadingDeg)
-            + "</b>    ALT  <b>"
-            + altitude
-            + " "
-            + altUnit
-            + "</b>    SPD  <b>"
-            + speed
-            + " "
-            + spdUnit
-            + "</b>";
+        if (headingValueText != null)
+            headingValueText.text = "HDG  <b>" + FormatHeading(controller.HeadingDeg) + "</b>";
+        if (altitudeValueText != null)
+            altitudeValueText.text = "ALT  <b>" + altitude + " " + altUnit + "</b>";
+        if (speedValueText != null)
+            speedValueText.text = "SPD  <b>" + speed + " " + spdUnit + "</b>";
     }
 
     private static HudUnits GetHudUnits()
