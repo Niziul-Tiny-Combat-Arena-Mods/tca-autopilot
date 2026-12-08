@@ -790,13 +790,7 @@ internal static class AutopilotSetupPanel
             border = hud.BorderStyle;
         }
 
-        Vector2 size = aspect switch
-        {
-            HudAspectRatio.FourByThree => new Vector2(700f, 580f),
-            HudAspectRatio.ScreenEdge => new Vector2(860f, 560f),
-            _ => new Vector2(780f, 580f),
-        };
-
+        Vector2 size = GetPanelBaseSize(aspect, border);
         rect.sizeDelta = size;
         rect.localScale = new Vector3(scale, scale, 1f);
 
@@ -808,6 +802,24 @@ internal static class AutopilotSetupPanel
         ApplyBorder(border);
     }
 
+    private static Vector2 GetPanelBaseSize(HudAspectRatio aspect, InstrumentBorder border)
+    {
+        Vector2 size = aspect switch
+        {
+            HudAspectRatio.FourByThree => new Vector2(700f, 580f),
+            HudAspectRatio.ScreenEdge => new Vector2(860f, 560f),
+            _ => new Vector2(780f, 580f),
+        };
+
+        // Native gauge grows when bordered; preserve aspect width.
+        if (border == InstrumentBorder.Borders)
+        {
+            size.y += 40f;
+        }
+
+        return size;
+    }
+
     private static void ApplyBorder(InstrumentBorder border)
     {
         // Mirror native GameHUDGauge.SetBorder behavior (visibility/padding/size semantics).
@@ -816,10 +828,20 @@ internal static class AutopilotSetupPanel
             RectTransform rect = panel.GetComponent<RectTransform>();
             if (rect != null)
             {
-                Vector2 size = rect.sizeDelta;
-                // Preserve HUD-aspect width; map border mode to the gauge-like height.
-                size.y = border == InstrumentBorder.Borders ? 620f : 580f;
-                rect.sizeDelta = size;
+                HudAspectRatio aspect = HudAspectRatio.SixteenByNine;
+                try
+                {
+                    if (GameSettings.Hud != null)
+                    {
+                        aspect = GameSettings.Hud.AspectRatio;
+                    }
+                }
+                catch
+                {
+                    // Best-effort.
+                }
+
+                rect.sizeDelta = GetPanelBaseSize(aspect, border);
             }
         }
 
