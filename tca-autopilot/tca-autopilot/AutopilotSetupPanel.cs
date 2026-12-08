@@ -261,11 +261,7 @@ internal static class AutopilotSetupPanel
         rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
 
-        GameObject backdropGo = new GameObject(
-            "Backdrop",
-            typeof(RectTransform),
-            typeof(Image)
-        );
+        GameObject backdropGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
         backdropGo.transform.SetParent(go.transform, false);
         RectTransform backdropRect = backdropGo.GetComponent<RectTransform>();
         backdropRect.anchorMin = Vector2.zero;
@@ -275,7 +271,6 @@ internal static class AutopilotSetupPanel
         panelBackdrop = backdropGo.GetComponent<Image>();
         ApplyTemplatePanelImage(panelBackdrop, InstrumentBorder.Transparent);
         panelBackdrop.raycastTarget = true;
-
 
         GameObject contentGo = new GameObject(
             "ContentRoot",
@@ -602,12 +597,12 @@ internal static class AutopilotSetupPanel
         titleBar.anchorMin = new Vector2(0f, 1f);
         titleBar.anchorMax = new Vector2(1f, 1f);
         titleBar.pivot = new Vector2(0.5f, 1f);
-        titleBar.anchoredPosition = new Vector2(0f, -14f);
-        titleBar.sizeDelta = new Vector2(0f, 42f);
+        titleBar.anchoredPosition = new Vector2(0f, -4f);
+        titleBar.sizeDelta = new Vector2(0f, 24f);
 
         HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
-        layout.padding = new RectOffset(20, 20, 0, 0);
-        layout.spacing = 10f;
+        layout.padding = new RectOffset(0, 0, 0, 0);
+        layout.spacing = 8f;
         layout.childAlignment = TextAnchor.MiddleCenter;
         layout.childControlWidth = false;
         layout.childControlHeight = true;
@@ -622,11 +617,11 @@ internal static class AutopilotSetupPanel
             go.transform,
             "AUTOPILOT SETUP",
             styleSource,
-            28f,
+            16f,
             FontStyles.Bold,
             accent,
             TextAlignmentOptions.Center,
-            42f
+            24f
         );
         LayoutElement titleLe = titleText.GetComponent<LayoutElement>();
         titleLe.preferredWidth = -1f;
@@ -636,11 +631,11 @@ internal static class AutopilotSetupPanel
             go.transform,
             "v0.1.1 by niziul",
             styleSource,
-            14f,
-            FontStyles.Bold,
-            new Color(accent.r, accent.g, accent.b, 0.9f),
+            11f,
+            FontStyles.Normal,
+            new Color(accent.r, accent.g, accent.b, 0.85f),
             TextAlignmentOptions.Center,
-            42f
+            24f
         );
         LayoutElement versionLe = versionText.GetComponent<LayoutElement>();
         versionLe.preferredWidth = -1f;
@@ -968,15 +963,14 @@ internal static class AutopilotSetupPanel
         if (titleBar != null)
         {
             titleBar.gameObject.SetActive(showTitle);
+            // Put title in the top backdrop border strip (centered), not below it.
+            titleBar.anchoredPosition = new Vector2(0f, -2f);
+            titleBar.sizeDelta = new Vector2(0f, 24f);
         }
-        if (titleText != null) titleText.enabled = showTitle;
-        if (versionText != null) versionText.enabled = showTitle;
-
-        if (contentRoot != null && border == InstrumentBorder.Borders)
-        {
-            // Leave room for the title bar over the backdrop.
-            contentRoot.offsetMax = new Vector2(-44f, -64f);
-        }
+        if (titleText != null)
+            titleText.enabled = showTitle;
+        if (versionText != null)
+            versionText.enabled = showTitle;
     }
 
     private static void ApplyAccent(Color accent)
@@ -993,9 +987,12 @@ internal static class AutopilotSetupPanel
             versionText.color = new Color(accent.r, accent.g, accent.b, 0.9f);
         }
 
-        if (headingValueText != null) headingValueText.color = accent;
-        if (altitudeValueText != null) altitudeValueText.color = accent;
-        if (speedValueText != null) speedValueText.color = accent;
+        if (headingValueText != null)
+            headingValueText.color = accent;
+        if (altitudeValueText != null)
+            altitudeValueText.color = accent;
+        if (speedValueText != null)
+            speedValueText.color = accent;
 
         if (destinationText != null)
         {
