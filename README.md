@@ -6,6 +6,10 @@ The autopilot reuses the game's own AI flight-control laws through a dedicated
 `UniPilot` instance. It does not replace the flight model and does not touch
 weapons, sensors, gear, flaps, brakes, nozzle, or engine state.
 
+## Preview
+
+![TCA Autopilot setup panel preview](docs/preview.png)
+
 ## Requirements
 
 - Tiny Combat Arena `0.17.2.3`
