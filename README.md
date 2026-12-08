@@ -31,14 +31,16 @@ weapons, sensors, gear, flaps, brakes, nozzle, or engine state.
 - **ORBIT** - circles the current position at the selected altitude and speed.
 - **Native HUD annunciator** - a cloned TCA HUD text element shows mode,
   setpoints, and nav distance.
+- **Setup panel** - a paused, mouse-only in-game panel for engaging the
+  autopilot and adjusting mode/setpoints.
 - **Cockpit messages** - engage, disengage, mode changes, and destination
   selection are reported through the normal flight-message system.
 - **Safety disengages** - pilot stick input, ground contact, landing
   configuration, stall, overspeed, low altitude, aircraft loss, or an internal
   error hands control straight back to the player.
 
-Out of scope for v0.1: route editing, approach/autoland, weapons or sensor
-automation, and independent PID control laws.
+Out of scope for v0.1.1: route editing, approach/autoland, weapons or sensor
+automation, mouse-director mode, and independent PID control laws.
 
 ## Default keys
 
@@ -47,11 +49,12 @@ automation, and independent PID control laws.
 | `F6` | Toggle the autopilot on or off |
 | `F7` | Cycle HDG -> NAV -> ORBIT |
 | `F8` | Sync setpoints to current heading, altitude, and speed |
-| `[` / `]` | Heading -/+ 5 degrees |
+| `[` / `]` | Heading -/+ step |
 | `PageUp` / `PageDown` | Altitude +/- 1,000 ft |
 | `Home` / `End` | Speed +/- 10 kt |
 | `F9` | Direct-to: locked radar target, otherwise nearest friendly airfield |
 | `F10` | Next friendly airfield |
+| `F11` | Open/close the paused mouse-only setup panel |
 
 All keys are configurable in `BepInEx/config/tca-autopilot.cfg`.
 
@@ -191,6 +194,12 @@ The output is `tca-autopilot/tca-autopilot/bin/Release/net472/tca-autopilot.dll`
   is planned for v0.1.1, followed by an optional mouse-director mode.
 
 ## Changelog
+
+### 0.1.1
+
+- Added a paused, mouse-only setup panel (default `F11`).
+- Added speed-sensitive turn blending (more yaw / less roll at low speed).
+- Added optional auto-throttle (disabled by default).
 
 ### 0.1.0
 

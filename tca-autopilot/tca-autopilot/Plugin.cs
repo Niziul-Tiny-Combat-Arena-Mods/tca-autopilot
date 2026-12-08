@@ -19,7 +19,7 @@ public sealed class Plugin : BaseUnityPlugin
     /// <summary>
     /// Plugin version reported to BepInEx and logs.
     /// </summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
 
     /// <summary>
     /// The active plugin instance created by BepInEx.
@@ -61,11 +61,13 @@ public sealed class Plugin : BaseUnityPlugin
     private void Update()
     {
         Controller?.HandleHotkeys();
+        Controller?.Tick();
     }
 
     private void OnDestroy()
     {
         Controller?.Shutdown();
+        AutopilotSetupPanel.Destroy();
         harmony?.UnpatchSelf();
     }
 
@@ -73,6 +75,7 @@ public sealed class Plugin : BaseUnityPlugin
     {
         PatchPlayerInput();
         PatchGameHud();
+        PatchFlightGamePause();
     }
 
     private void PatchPlayerInput()
@@ -124,6 +127,50 @@ public sealed class Plugin : BaseUnityPlugin
         catch (Exception exception)
         {
             Logger.LogWarning("Failed to patch GameHUD.Awake: " + exception);
+        }
+    }
+
+    private void PatchFlightGamePause()
+    {
+        try
+        {
+            var toggle = AccessTools.Method(typeof(FlightGame), "TogglePauseFromButton");
+            if (toggle != null)
+            {
+                var prefix = AccessTools.Method(
+                    typeof(FlightGamePausePatches),
+                    nameof(FlightGamePausePatches.TogglePauseFromButtonPrefix)
+                );
+                harmony.Patch(toggle, prefix: new HarmonyMethod(prefix));
+                Logger.LogInfo("Patched FlightGame.TogglePauseFromButton.");
+            }
+            else
+            {
+                Logger.LogWarning(
+                    "Could not find FlightGame.TogglePauseFromButton; pause-menu conflict guard is partial."
+                );
+            }
+
+            var startPause = AccessTools.Method(typeof(FlightGame), "StartPauseMenu");
+            if (startPause != null)
+            {
+                var prefix = AccessTools.Method(
+                    typeof(FlightGamePausePatches),
+                    nameof(FlightGamePausePatches.StartPauseMenuPrefix)
+                );
+                harmony.Patch(startPause, prefix: new HarmonyMethod(prefix));
+                Logger.LogInfo("Patched FlightGame.StartPauseMenu.");
+            }
+            else
+            {
+                Logger.LogWarning(
+                    "Could not find FlightGame.StartPauseMenu; pause-menu conflict guard is partial."
+                );
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning("Failed to patch FlightGame pause methods: " + exception);
         }
     }
 }

@@ -4,7 +4,7 @@
     <AssemblyName>tca-autopilot</AssemblyName>
     <RootNamespace>tca_autopilot</RootNamespace>
     <Product>TCA Autopilot</Product>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>
 

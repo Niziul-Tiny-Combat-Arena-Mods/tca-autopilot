@@ -125,6 +125,21 @@ internal sealed class AutopilotController
     /// </summary>
     private float logTimer;
 
+    /// <summary>
+    /// Whether the paused mouse-only setup panel is currently open.
+    /// </summary>
+    private bool setupPanelOpen;
+
+    /// <summary>
+    /// Whether this controller paused the game when opening the setup panel.
+    /// </summary>
+    private bool pausedByPanel;
+
+    /// <summary>
+    /// Whether this controller blocked player input when opening the setup panel.
+    /// </summary>
+    private bool inputBlockedByPanel;
+
     public AutopilotController(AutopilotConfig config, ManualLogSource log)
     {
         this.config = config;
@@ -141,10 +156,45 @@ internal sealed class AutopilotController
     /// </summary>
     public bool IsHudVisible => mode != AutopilotMode.Off || Time.unscaledTime < transientUntil;
 
+    /// <summary>
+    /// Whether the paused mouse-only setup panel is currently open.
+    /// </summary>
+    public bool IsSetupPanelOpen => setupPanelOpen;
+
+    /// <summary>
+    /// Current autopilot mode selection.
+    /// </summary>
+    public AutopilotMode Mode => mode;
+
+    /// <summary>
+    /// Selected heading setpoint in degrees.
+    /// </summary>
+    public float HeadingDeg => headingDeg;
+
+    /// <summary>
+    /// Selected altitude setpoint in feet MSL.
+    /// </summary>
+    public float AltitudeFt => altitudeFt;
+
+    /// <summary>
+    /// Selected speed setpoint in knots.
+    /// </summary>
+    public float SpeedKt => speedKt;
+
+    /// <summary>
+    /// Name of the active navigation destination, or an empty string when none is selected.
+    /// </summary>
+    public string DestinationName => destination != null ? destination.Name : string.Empty;
+
     public void HandleHotkeys()
     {
         if (!config.Enabled.Value)
         {
+            if (setupPanelOpen)
+            {
+                CloseSetupPanel();
+            }
+
             if (IsEngaged)
             {
                 Disengage("DISABLED", announce: false);
@@ -156,9 +206,34 @@ internal sealed class AutopilotController
         FlightGame game = FlightGame.Instance;
         if (game == null)
         {
+            if (setupPanelOpen)
+            {
+                CloseSetupPanel();
+            }
+
             if (IsEngaged)
             {
                 Disengage("NO GAME", announce: false);
+            }
+
+            return;
+        }
+
+        if (Input.GetKeyDown(config.SetupPanelKey.Value))
+        {
+            ToggleSetupPanel();
+            return;
+        }
+
+        if (setupPanelOpen)
+        {
+            if (
+                game.PlayerInput == null
+                || !game.PlayerInput.IsInputBlockedFromGame
+                || !GamePause.IsPaused
+            )
+            {
+                CloseSetupPanel();
             }
 
             return;
@@ -374,7 +449,297 @@ internal sealed class AutopilotController
 
     public void Shutdown()
     {
+        CloseSetupPanel(restoreState: true);
         Disengage("PLUGIN UNLOADED", log: false, announce: false);
+    }
+
+    public void ToggleSetupPanel()
+    {
+        if (setupPanelOpen)
+        {
+            CloseSetupPanel();
+        }
+        else
+        {
+            OpenSetupPanel();
+        }
+    }
+
+    public void OpenSetupPanel()
+    {
+        if (setupPanelOpen)
+        {
+            return;
+        }
+
+        FlightGame game = FlightGame.Instance;
+        if (game == null || game.PlayerInput == null)
+        {
+            return;
+        }
+
+        if (IsOtherMenuOpen(game))
+        {
+            Transient("AP PANEL\nMENU ACTIVE", 2f);
+            return;
+        }
+
+        if (GamePause.IsPaused)
+        {
+            Transient("AP PANEL\nALREADY PAUSED", 2f);
+            return;
+        }
+
+        try
+        {
+            pausedByPanel = true;
+            inputBlockedByPanel = true;
+            game.PlayerInput.IsInputBlockedFromGame = true;
+            GamePause.PauseGame();
+            TinyCursor.LockState = CursorLockMode.None;
+            setupPanelOpen = true;
+            AutopilotSetupPanel.Show();
+            log.LogInfo("Autopilot setup panel opened.");
+        }
+        catch (Exception exception)
+        {
+            setupPanelOpen = false;
+            pausedByPanel = false;
+            inputBlockedByPanel = false;
+            log.LogError("Failed to open autopilot setup panel: " + exception);
+            SafeRestoreAfterPanel(game);
+        }
+    }
+
+    public void CloseSetupPanel()
+    {
+        CloseSetupPanel(restoreState: true);
+    }
+
+    public void CloseSetupPanel(bool restoreState)
+    {
+        if (!setupPanelOpen && !pausedByPanel && !inputBlockedByPanel)
+        {
+            AutopilotSetupPanel.Hide();
+            return;
+        }
+
+        FlightGame game = FlightGame.Instance;
+
+        setupPanelOpen = false;
+        AutopilotSetupPanel.Hide();
+
+        if (!restoreState)
+        {
+            pausedByPanel = false;
+            inputBlockedByPanel = false;
+            return;
+        }
+
+        SafeRestoreAfterPanel(game);
+        pausedByPanel = false;
+        inputBlockedByPanel = false;
+    }
+
+    public void Tick()
+    {
+        if (!setupPanelOpen)
+        {
+            return;
+        }
+
+        FlightGame game = FlightGame.Instance;
+        if (game == null || game.PlayerInput == null)
+        {
+            CloseSetupPanel();
+            return;
+        }
+
+        if (IsOtherMenuOpen(game))
+        {
+            CloseSetupPanel();
+            return;
+        }
+
+        if (!GamePause.IsPaused)
+        {
+            CloseSetupPanel();
+            return;
+        }
+
+        AutopilotSetupPanel.Refresh(this);
+    }
+
+    public void UiToggleEngage()
+    {
+        if (IsEngaged)
+        {
+            Disengage("PILOT COMMAND");
+        }
+        else
+        {
+            TryEngage(null, allowWhilePaused: true);
+        }
+    }
+
+    public void UiSelectMode(AutopilotMode newMode)
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        if (newMode == AutopilotMode.Nav)
+        {
+            DirectTo();
+            return;
+        }
+
+        if (newMode == AutopilotMode.Orbit)
+        {
+            if (mode == AutopilotMode.Nav)
+            {
+                SetMode(AutopilotMode.Orbit, announce: true);
+            }
+            else
+            {
+                SetMode(AutopilotMode.Orbit, announce: true);
+            }
+            return;
+        }
+
+        SetMode(AutopilotMode.Heading, announce: true);
+    }
+
+    public void UiSync()
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        CaptureSetpoints(aircraft);
+        Transient("AP SYNC\nSETPOINTS CAPTURED", 3f);
+        Message("Autopilot setpoints synced.");
+    }
+
+    public void UiAdjustHeading(float delta)
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        headingDeg = NormalizeHeading(headingDeg + delta);
+    }
+
+    public void UiAdjustAltitude(float delta)
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        AdjustAltitude(delta);
+    }
+
+    public void UiAdjustSpeed(float delta)
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        AdjustSpeed(delta);
+    }
+
+    public void UiDirectTo()
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        DirectTo();
+    }
+
+    public void UiNextAirfield()
+    {
+        if (!EnsureEngaged())
+        {
+            return;
+        }
+
+        NextAirfield();
+    }
+
+    public string GetStatusLine()
+    {
+        if (!config.Enabled.Value)
+        {
+            return "DISABLED";
+        }
+
+        if (mode == AutopilotMode.Off)
+        {
+            return "STANDBY";
+        }
+
+        if (mode == AutopilotMode.Nav && destination != null)
+        {
+            return navHold ? "NAV HOLD - " + destination.Name : "NAV - " + destination.Name;
+        }
+
+        return GetModeName();
+    }
+
+    private bool EnsureEngaged()
+    {
+        if (IsEngaged)
+        {
+            return true;
+        }
+
+        return TryEngage(null, allowWhilePaused: setupPanelOpen);
+    }
+
+    private void SafeRestoreAfterPanel(FlightGame game)
+    {
+        try
+        {
+            if (game != null && game.PlayerInput != null && inputBlockedByPanel)
+            {
+                game.PlayerInput.IsInputBlockedFromGame = false;
+            }
+
+            TinyCursor.LockState = CursorLockMode.Locked;
+
+            if (pausedByPanel && GamePause.IsPaused)
+            {
+                GamePause.ResumeGame();
+            }
+        }
+        catch (Exception exception)
+        {
+            log.LogError("Failed to restore state after autopilot setup panel: " + exception);
+        }
+    }
+
+    private static bool IsOtherMenuOpen(FlightGame game)
+    {
+        try
+        {
+            if (game == null)
+            {
+                return false;
+            }
+
+            return game.IsPauseMenuOpen;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public string GetHudText()
@@ -407,14 +772,14 @@ internal sealed class AutopilotController
         return firstLine + "\n" + secondLine;
     }
 
-    private bool TryEngage(AutopilotMode? forcedMode)
+    private bool TryEngage(AutopilotMode? forcedMode, bool allowWhilePaused = false)
     {
         if (!config.Enabled.Value)
         {
             return false;
         }
 
-        if (!CheckCanEngage(out string reason))
+        if (!CheckCanEngage(out string reason, allowWhilePaused))
         {
             Transient("AP UNAVAILABLE\n" + reason, 4f);
             Message("Autopilot unavailable: " + reason);
@@ -457,6 +822,7 @@ internal sealed class AutopilotController
         log.LogInfo("Autopilot engaged: " + GetModeName());
         Transient("AP ENGAGED\n" + GetModeName(), 4f);
         Message("Autopilot engaged: " + GetModeName());
+        AutopilotSetupPanel.Refresh(this);
         return true;
     }
 
@@ -476,6 +842,7 @@ internal sealed class AutopilotController
 
         if (!wasEngaged)
         {
+            AutopilotSetupPanel.Refresh(this);
             return;
         }
 
@@ -489,6 +856,8 @@ internal sealed class AutopilotController
             Transient("AP OFF\n" + reason, 4f);
             Message("Autopilot off: " + reason);
         }
+
+        AutopilotSetupPanel.Refresh(this);
     }
 
     private void CycleMode()
@@ -549,6 +918,8 @@ internal sealed class AutopilotController
             Transient("AP " + GetModeName(), 3f);
             Message("Autopilot mode: " + GetModeName());
         }
+
+        AutopilotSetupPanel.Refresh(this);
     }
 
     private void DirectTo()
@@ -786,7 +1157,7 @@ internal sealed class AutopilotController
         flightInput.Afterburner = Mathf.Clamp01(lastCommand.Afterburner);
     }
 
-    private bool CheckCanEngage(out string reason)
+    private bool CheckCanEngage(out string reason, bool allowWhilePaused = false)
     {
         reason = null;
 
@@ -812,7 +1183,7 @@ internal sealed class AutopilotController
             return false;
         }
 
-        if (input.IsInputBlockedFromGame || GamePause.IsPaused)
+        if (!allowWhilePaused && (input.IsInputBlockedFromGame || GamePause.IsPaused))
         {
             reason = "INPUT BLOCKED";
             return false;

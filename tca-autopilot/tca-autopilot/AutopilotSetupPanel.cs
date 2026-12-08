@@ -1,0 +1,900 @@
+using System;
+using Falcon.Game2;
+using Falcon.Game2.UI;
+using Falcon.Game2.UI.HUD;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace tca_autopilot;
+
+internal static class AutopilotSetupPanel
+{
+    /// <summary>Root canvas object for the setup panel.</summary>
+    private static GameObject root;
+
+    /// <summary>Panel body that can be shown/hidden.</summary>
+    private static GameObject panel;
+
+    /// <summary>Status text showing engagement and mode.</summary>
+    private static TextMeshProUGUI statusText;
+
+    /// <summary>Text showing current heading/altitude/speed setpoints.</summary>
+    private static TextMeshProUGUI valuesText;
+
+    /// <summary>Text showing active nav destination.</summary>
+    private static TextMeshProUGUI destinationText;
+
+    /// <summary>Button label that toggles engage/disengage.</summary>
+    private static TextMeshProUGUI engageButtonText;
+
+    /// <summary>Background image for the engage/disengage button.</summary>
+    private static Image engageButtonImage;
+
+    /// <summary>Background image for the HDG mode button.</summary>
+    private static Image modeHdgImage;
+
+    /// <summary>Background image for the NAV mode button.</summary>
+    private static Image modeNavImage;
+
+    /// <summary>Background image for the ORBIT mode button.</summary>
+    private static Image modeOrbitImage;
+
+    /// <summary>Outline around the panel, tinted with the game HUD accent color.</summary>
+    private static Outline panelOutline;
+
+    /// <summary>Title label tinted with the game HUD accent color.</summary>
+    private static TextMeshProUGUI titleText;
+
+    /// <summary>Mode section label tinted with the game HUD accent color.</summary>
+    private static TextMeshProUGUI modeSectionText;
+
+    /// <summary>Setpoints section label tinted with the game HUD accent color.</summary>
+    private static TextMeshProUGUI setpointsSectionText;
+
+    /// <summary>Navigation/control section label tinted with the game HUD accent color.</summary>
+    private static TextMeshProUGUI navSectionText;
+
+    /// <summary>Native button cloned as a visual/interaction template.</summary>
+    private static Button templateButton;
+
+    /// <summary>Native panel image cloned as a visual template.</summary>
+    private static Image templatePanelImage;
+
+    /// <summary>Default button background color captured from the native template.</summary>
+    private static Color templateButtonColor = new Color(0.20f, 0.24f, 0.29f, 0.98f);
+
+    internal static void Show()
+    {
+        EnsureBuilt();
+        if (panel != null)
+        {
+            panel.SetActive(true);
+            Refresh(Plugin.Controller);
+        }
+    }
+
+    internal static void Hide()
+    {
+        if (panel != null)
+        {
+            panel.SetActive(false);
+        }
+    }
+
+    internal static void Destroy()
+    {
+        if (root != null)
+        {
+            UnityEngine.Object.Destroy(root);
+        }
+
+        root = null;
+        panel = null;
+        statusText = null;
+        valuesText = null;
+        destinationText = null;
+        engageButtonText = null;
+        engageButtonImage = null;
+        modeHdgImage = null;
+        modeNavImage = null;
+        modeOrbitImage = null;
+        panelOutline = null;
+        titleText = null;
+        modeSectionText = null;
+        setpointsSectionText = null;
+        navSectionText = null;
+        templateButton = null;
+        templatePanelImage = null;
+    }
+
+    internal static void Refresh(AutopilotController controller)
+    {
+        if (controller == null || panel == null || !panel.activeSelf)
+        {
+            return;
+        }
+
+        Color accent = GetAccentColor();
+        ApplyAccent(accent);
+
+        if (statusText != null)
+        {
+            statusText.text = "STATUS  " + controller.GetStatusLine();
+            statusText.color = controller.IsEngaged ? accent : new Color(0.75f, 0.78f, 0.82f, 1f);
+        }
+
+        if (valuesText != null)
+        {
+            valuesText.text =
+                "HDG  <b>"
+                + FormatHeading(controller.HeadingDeg)
+                + "</b>"
+                + "    ALT  <b>"
+                + Mathf.RoundToInt(controller.AltitudeFt)
+                + " FT</b>"
+                + "    SPD  <b>"
+                + Mathf.RoundToInt(controller.SpeedKt)
+                + " KT</b>";
+        }
+
+        if (destinationText != null)
+        {
+            string name = controller.DestinationName;
+            destinationText.text = "DEST  " + (string.IsNullOrEmpty(name) ? "None" : name);
+        }
+
+        if (engageButtonText != null)
+        {
+            engageButtonText.text = controller.IsEngaged ? "DISENGAGE" : "ENGAGE";
+        }
+
+        if (engageButtonImage != null)
+        {
+            engageButtonImage.color = controller.IsEngaged
+                ? new Color(0.45f, 0.16f, 0.16f, 0.96f)
+                : new Color(0.16f, 0.38f, 0.22f, 0.96f);
+        }
+
+        StyleModeButton(
+            modeHdgImage,
+            controller.IsEngaged && controller.Mode == AutopilotMode.Heading,
+            accent
+        );
+        StyleModeButton(
+            modeNavImage,
+            controller.IsEngaged && controller.Mode == AutopilotMode.Nav,
+            accent
+        );
+        StyleModeButton(
+            modeOrbitImage,
+            controller.IsEngaged && controller.Mode == AutopilotMode.Orbit,
+            accent
+        );
+    }
+
+    private static void EnsureBuilt()
+    {
+        if (root != null && panel != null)
+        {
+            EnsureEventSystem();
+            return;
+        }
+
+        CaptureNativeTemplates();
+        TextMeshProUGUI styleSource = FindStyleSource();
+        Color accent = GetAccentColor();
+
+        root = new GameObject("TCA_Autopilot_SetupPanel");
+        UnityEngine.Object.DontDestroyOnLoad(root);
+
+        Canvas canvas = root.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 5000;
+        root.AddComponent<GraphicRaycaster>();
+
+        CanvasScaler scaler = root.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        panel = CreatePanel(root.transform, accent);
+        BuildContent(panel.transform, styleSource, accent);
+        EnsureEventSystem();
+    }
+
+    private static GameObject CreatePanel(Transform parent, Color accent)
+    {
+        GameObject go = new GameObject(
+            "Panel",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(Outline),
+            typeof(VerticalLayoutGroup)
+        );
+        go.transform.SetParent(parent, false);
+
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(780f, 520f);
+        rect.anchoredPosition = Vector2.zero;
+
+        Image bg = go.GetComponent<Image>();
+        ApplyTemplatePanelImage(bg);
+        bg.raycastTarget = true;
+
+        panelOutline = go.GetComponent<Outline>();
+        panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
+        panelOutline.effectDistance = new Vector2(2f, -2f);
+
+        VerticalLayoutGroup layout = go.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(24, 24, 20, 20);
+        layout.spacing = 12f;
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        return go;
+    }
+
+    private static void BuildContent(Transform parent, TextMeshProUGUI styleSource, Color accent)
+    {
+        titleText = CreateLabel(
+            parent,
+            "AUTOPILOT SETUP",
+            styleSource,
+            32f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Center,
+            42f
+        );
+        CreateLabel(
+            parent,
+            "Paused mouse-only panel  •  F11 close  •  F6 toggle  •  F7 mode  •  F8 sync",
+            styleSource,
+            14f,
+            FontStyles.Normal,
+            new Color(0.72f, 0.75f, 0.78f, 1f),
+            TextAlignmentOptions.Center,
+            20f
+        );
+
+        statusText = CreateLabel(
+            parent,
+            "STATUS  STANDBY",
+            styleSource,
+            22f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Center,
+            30f
+        );
+        valuesText = CreateLabel(
+            parent,
+            "HDG  <b>000</b>    ALT  <b>0 FT</b>    SPD  <b>0 KT</b>",
+            styleSource,
+            24f,
+            FontStyles.Normal,
+            Color.white,
+            TextAlignmentOptions.Center,
+            34f
+        );
+        destinationText = CreateLabel(
+            parent,
+            "DEST  None",
+            styleSource,
+            17f,
+            FontStyles.Normal,
+            new Color(0.82f, 0.84f, 0.88f, 1f),
+            TextAlignmentOptions.Center,
+            24f
+        );
+
+        modeSectionText = CreateSectionLabel(parent, "MODE", styleSource, accent);
+        Transform rowMode = CreateRow(parent, 46f);
+        modeHdgImage = CreateButton(
+                rowMode,
+                "HDG HOLD",
+                styleSource,
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Heading)
+            )
+            .GetComponent<Image>();
+        modeNavImage = CreateButton(
+                rowMode,
+                "NAV",
+                styleSource,
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Nav)
+            )
+            .GetComponent<Image>();
+        modeOrbitImage = CreateButton(
+                rowMode,
+                "ORBIT",
+                styleSource,
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Orbit)
+            )
+            .GetComponent<Image>();
+
+        setpointsSectionText = CreateSectionLabel(parent, "SETPOINTS", styleSource, accent);
+        Transform rowSet = CreateRow(parent, 46f);
+        CreateButton(
+            rowSet,
+            "HDG -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value)
+        );
+        CreateButton(
+            rowSet,
+            "HDG +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value)
+        );
+        CreateButton(
+            rowSet,
+            "ALT -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, "ft"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value)
+        );
+        CreateButton(
+            rowSet,
+            "ALT +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, "ft"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value)
+        );
+
+        Transform rowSet2 = CreateRow(parent, 46f);
+        CreateButton(
+            rowSet2,
+            "SPD -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, "kt"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value)
+        );
+        CreateButton(
+            rowSet2,
+            "SPD +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, "kt"),
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value)
+        );
+        CreateButton(rowSet2, "SYNC CURRENT", styleSource, () => Plugin.Controller?.UiSync());
+        CreateSpacerFlexible(rowSet2);
+
+        navSectionText = CreateSectionLabel(parent, "NAVIGATION / CONTROL", styleSource, accent);
+        Transform rowNav = CreateRow(parent, 48f);
+        Button engageButton = CreateButton(
+            rowNav,
+            "ENGAGE",
+            styleSource,
+            () => Plugin.Controller?.UiToggleEngage()
+        );
+        engageButtonImage = engageButton.GetComponent<Image>();
+        engageButtonText = engageButton.GetComponentInChildren<TextMeshProUGUI>();
+        CreateButton(rowNav, "DIRECT TO", styleSource, () => Plugin.Controller?.UiDirectTo());
+        CreateButton(
+            rowNav,
+            "NEXT AIRFIELD",
+            styleSource,
+            () => Plugin.Controller?.UiNextAirfield()
+        );
+        CreateButton(rowNav, "CLOSE", styleSource, () => Plugin.Controller?.CloseSetupPanel());
+    }
+
+    private static TextMeshProUGUI CreateSectionLabel(
+        Transform parent,
+        string text,
+        TextMeshProUGUI styleSource,
+        Color accent
+    )
+    {
+        return CreateLabel(
+            parent,
+            text,
+            styleSource,
+            14f,
+            FontStyles.Bold,
+            new Color(accent.r, accent.g, accent.b, 0.9f),
+            TextAlignmentOptions.Left,
+            18f
+        );
+    }
+
+    private static Transform CreateRow(Transform parent, float height)
+    {
+        GameObject go = new GameObject(
+            "Row",
+            typeof(RectTransform),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement)
+        );
+        go.transform.SetParent(parent, false);
+
+        HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
+        layout.spacing = 10f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.preferredHeight = height;
+        le.minHeight = height;
+        return go.transform;
+    }
+
+    private static void CreateSpacer(Transform parent, float height)
+    {
+        GameObject go = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.preferredHeight = height;
+        le.minHeight = height;
+    }
+
+    private static void CreateSpacerFlexible(Transform parent)
+    {
+        GameObject go = new GameObject("SpacerFlex", typeof(RectTransform), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.flexibleWidth = 1f;
+    }
+
+    private static TextMeshProUGUI CreateLabel(
+        Transform parent,
+        string text,
+        TextMeshProUGUI styleSource,
+        float fontSize,
+        FontStyles style,
+        Color color,
+        TextAlignmentOptions alignment,
+        float preferredHeight
+    )
+    {
+        GameObject go = new GameObject(
+            "Label",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(TextMeshProUGUI),
+            typeof(LayoutElement)
+        );
+        go.transform.SetParent(parent, false);
+
+        TextMeshProUGUI label = go.GetComponent<TextMeshProUGUI>();
+        ApplyStyle(label, styleSource);
+        label.text = text;
+        label.fontSize = fontSize;
+        label.fontStyle = style;
+        label.alignment = alignment;
+        label.color = color;
+        label.raycastTarget = false;
+#pragma warning disable 0618
+        label.enableWordWrapping = false;
+#pragma warning restore 0618
+
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.preferredHeight = preferredHeight;
+        return label;
+    }
+
+    private static Button CreateButton(
+        Transform parent,
+        string text,
+        TextMeshProUGUI styleSource,
+        Action onClick
+    )
+    {
+        GameObject go;
+        Button button;
+        Image image;
+        TextMeshProUGUI label;
+
+        if (templateButton != null)
+        {
+            go = UnityEngine.Object.Instantiate(templateButton.gameObject, parent, false);
+            go.name = "Button_" + text;
+            button = go.GetComponent<Button>();
+            image = go.GetComponent<Image>();
+            label = go.GetComponentInChildren<TextMeshProUGUI>(true);
+
+            if (button != null)
+            {
+                button.onClick = new Button.ButtonClickedEvent();
+            }
+
+            if (image != null)
+            {
+                templateButtonColor = image.color;
+            }
+        }
+        else
+        {
+            go = new GameObject(
+                "Button_" + text,
+                typeof(RectTransform),
+                typeof(Image),
+                typeof(Button),
+                typeof(LayoutElement)
+            );
+            go.transform.SetParent(parent, false);
+            image = go.GetComponent<Image>();
+            image.color = new Color(0.20f, 0.24f, 0.29f, 0.98f);
+            button = go.GetComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.normalColor = image.color;
+            colors.highlightedColor = new Color(0.30f, 0.36f, 0.42f, 1f);
+            colors.pressedColor = new Color(0.40f, 0.48f, 0.56f, 1f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.disabledColor = new Color(0.12f, 0.12f, 0.12f, 0.5f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.05f;
+            button.colors = colors;
+            button.targetGraphic = image;
+
+            GameObject labelGo = new GameObject(
+                "Label",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI)
+            );
+            labelGo.transform.SetParent(go.transform, false);
+            RectTransform labelRect = labelGo.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(8f, 0f);
+            labelRect.offsetMax = new Vector2(-8f, 0f);
+            label = labelGo.GetComponent<TextMeshProUGUI>();
+            ApplyStyle(label, styleSource);
+        }
+
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        if (le == null)
+        {
+            le = go.AddComponent<LayoutElement>();
+        }
+        le.preferredHeight = 46f;
+        le.minHeight = 42f;
+        le.flexibleWidth = 1f;
+
+        if (button == null)
+        {
+            button = go.AddComponent<Button>();
+        }
+        button.onClick.AddListener(() => SafeInvoke(onClick));
+
+        if (label != null)
+        {
+            label.text = text;
+            label.alignment = TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+#pragma warning disable 0618
+            label.enableWordWrapping = false;
+#pragma warning restore 0618
+            if (styleSource != null)
+            {
+                ApplyStyle(label, styleSource);
+            }
+            if (label.fontSize < 18f)
+            {
+                label.fontSize = 18f;
+            }
+        }
+
+        return button;
+    }
+
+    private static void StyleModeButton(Image image, bool active, Color accent)
+    {
+        if (image == null)
+        {
+            return;
+        }
+
+        image.color = active
+            ? new Color(accent.r * 0.45f, accent.g * 0.45f, accent.b * 0.45f, 0.98f)
+            : templateButtonColor;
+    }
+
+    private static void ApplyAccent(Color accent)
+    {
+        if (panelOutline != null)
+        {
+            panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
+        }
+
+        if (titleText != null)
+        {
+            titleText.color = accent;
+        }
+
+        SetSectionAccent(modeSectionText, accent);
+        SetSectionAccent(setpointsSectionText, accent);
+        SetSectionAccent(navSectionText, accent);
+    }
+
+    private static void SetSectionAccent(TextMeshProUGUI label, Color accent)
+    {
+        if (label != null)
+        {
+            label.color = new Color(accent.r, accent.g, accent.b, 0.9f);
+        }
+    }
+
+    private static void ApplyStyle(TextMeshProUGUI target, TextMeshProUGUI source)
+    {
+        if (target == null || source == null)
+        {
+            return;
+        }
+
+        if (source.font != null)
+        {
+            target.font = source.font;
+        }
+
+        if (source.fontSharedMaterial != null)
+        {
+            target.fontSharedMaterial = source.fontSharedMaterial;
+        }
+    }
+
+    private static TextMeshProUGUI FindStyleSource()
+    {
+        try
+        {
+            if (templateButton != null)
+            {
+                TextMeshProUGUI label = templateButton.GetComponentInChildren<TextMeshProUGUI>(
+                    true
+                );
+                if (label != null && label.font != null)
+                {
+                    return label;
+                }
+            }
+
+            FlightGame game = FlightGame.Instance;
+            if (game != null)
+            {
+                TextMeshProUGUI label = FindText(game.RearmRefuel);
+                if (label == null)
+                {
+                    label = FindText(game.PauseMenu);
+                }
+                if (label != null)
+                {
+                    return label;
+                }
+            }
+
+#pragma warning disable 0618
+            TextMeshProUGUI[] texts = UnityEngine.Object.FindObjectsOfType<TextMeshProUGUI>(true);
+#pragma warning restore 0618
+            for (int i = 0; i < texts.Length; i++)
+            {
+                TextMeshProUGUI text = texts[i];
+                if (text != null && text.font != null)
+                {
+                    return text;
+                }
+            }
+        }
+        catch
+        {
+            // Best-effort style clone only.
+        }
+
+        return null;
+    }
+
+    private static TextMeshProUGUI FindText(Component root)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        TextMeshProUGUI[] texts = root.GetComponentsInChildren<TextMeshProUGUI>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] != null && texts[i].font != null)
+            {
+                return texts[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static void CaptureNativeTemplates()
+    {
+        if (templateButton != null && templatePanelImage != null)
+        {
+            return;
+        }
+
+        try
+        {
+            FlightGame game = FlightGame.Instance;
+            if (game == null)
+            {
+                return;
+            }
+
+            if (templateButton == null)
+            {
+                templateButton = FindTemplateButton(game.RearmRefuel);
+                if (templateButton == null)
+                {
+                    templateButton = FindTemplateButton(game.PauseMenu);
+                }
+            }
+
+            if (templatePanelImage == null)
+            {
+                templatePanelImage = FindTemplatePanelImage(game.RearmRefuel);
+                if (templatePanelImage == null)
+                {
+                    templatePanelImage = FindTemplatePanelImage(game.PauseMenu);
+                }
+            }
+        }
+        catch
+        {
+            // Best-effort native style capture only.
+        }
+    }
+
+    private static Button FindTemplateButton(Component root)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        Button[] buttons = root.GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Button b = buttons[i];
+            if (b == null || b.GetComponentInChildren<TextMeshProUGUI>(true) == null)
+            {
+                continue;
+            }
+
+            return b;
+        }
+
+        return null;
+    }
+
+    private static Image FindTemplatePanelImage(Component root)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        Image[] images = root.GetComponentsInChildren<Image>(true);
+        Image best = null;
+        float bestArea = 0f;
+        for (int i = 0; i < images.Length; i++)
+        {
+            Image img = images[i];
+            if (img == null)
+            {
+                continue;
+            }
+
+            // Prefer larger non-button images (panel/dialog backgrounds).
+            if (img.GetComponent<Button>() != null)
+            {
+                continue;
+            }
+
+            RectTransform rt = img.rectTransform;
+            float area = 0f;
+            if (rt != null)
+            {
+                Vector2 size = rt.rect.size;
+                area = Mathf.Abs(size.x * size.y);
+            }
+
+            if (area >= bestArea)
+            {
+                best = img;
+                bestArea = area;
+            }
+        }
+
+        return best;
+    }
+
+    private static void ApplyTemplatePanelImage(Image target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        if (templatePanelImage == null)
+        {
+            target.color = new Color(0.10f, 0.12f, 0.15f, 0.94f);
+            return;
+        }
+
+        target.sprite = templatePanelImage.sprite;
+        target.type = templatePanelImage.type;
+        target.color = templatePanelImage.color;
+        target.material = templatePanelImage.material;
+        target.raycastTarget = true;
+    }
+
+    private static void EnsureEventSystem()
+    {
+        try
+        {
+            if (EventSystem.current != null)
+            {
+                return;
+            }
+
+#pragma warning disable 0618
+            EventSystem existing = UnityEngine.Object.FindObjectOfType<EventSystem>();
+#pragma warning restore 0618
+            if (existing != null)
+            {
+                return;
+            }
+        }
+        catch
+        {
+            // If lookup fails, do not create a duplicate blindly.
+        }
+    }
+
+    private static void SafeInvoke(Action action)
+    {
+        try
+        {
+            action?.Invoke();
+            Refresh(Plugin.Controller);
+        }
+        catch (Exception exception)
+        {
+            Plugin.Log?.LogError("Autopilot setup panel action failed: " + exception);
+        }
+    }
+
+    private static Color GetAccentColor()
+    {
+        try
+        {
+            Color c = GameHUD.HudColorSet.BaseColor;
+            if (c.a > 0.01f)
+            {
+                c.a = 1f;
+                return c;
+            }
+        }
+        catch
+        {
+            // Fallback below.
+        }
+
+        return new Color(0.35f, 0.85f, 0.45f, 1f);
+    }
+
+    private static string StepLabel(float value, string unit)
+    {
+        return " " + Mathf.RoundToInt(value) + unit;
+    }
+
+    private static string FormatHeading(float heading)
+    {
+        int rounded = Mathf.RoundToInt(Mathf.Repeat(heading, 360f)) % 360;
+        return rounded.ToString("000");
+    }
+}

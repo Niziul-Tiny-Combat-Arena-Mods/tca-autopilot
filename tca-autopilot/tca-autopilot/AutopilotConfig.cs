@@ -96,6 +96,11 @@ internal sealed class AutopilotConfig
     public readonly ConfigEntry<KeyCode> NextAirfieldKey;
 
     /// <summary>
+    /// Key to open or close the paused mouse-only autopilot setup panel.
+    /// </summary>
+    public readonly ConfigEntry<KeyCode> SetupPanelKey;
+
+    /// <summary>
     /// Heading change per key press, in degrees.
     /// </summary>
     public readonly ConfigEntry<float> HeadingStepDeg;
@@ -296,6 +301,12 @@ internal sealed class AutopilotConfig
             "NextAirfield",
             KeyCode.F10,
             "Cycle to the next friendly airfield."
+        );
+        SetupPanelKey = config.Bind(
+            "Keys",
+            "SetupPanel",
+            KeyCode.F11,
+            "Open or close the paused mouse-only autopilot setup panel."
         );
 
         HeadingStepDeg = config.Bind(
