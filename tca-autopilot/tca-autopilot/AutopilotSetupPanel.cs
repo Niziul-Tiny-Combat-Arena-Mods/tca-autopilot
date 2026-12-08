@@ -1,5 +1,6 @@
 using System;
 using Falcon.Game2;
+using Falcon.Game2.Settings;
 using Falcon.Game2.UI;
 using Falcon.Game2.UI.HUD;
 using Falcon.UI;
@@ -72,13 +73,13 @@ internal static class AutopilotSetupPanel
     private sealed class HoverHint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         /// <summary>Hint text shown while the pointer hovers the target.</summary>
-        public string Hint;
+        public Func<string> Hint;
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (helpText != null)
+            if (helpText != null && Hint != null)
             {
-                helpText.text = Hint;
+                helpText.text = Hint();
             }
         }
 
@@ -145,10 +146,7 @@ internal static class AutopilotSetupPanel
 
         Color accent = GetAccentColor();
         ApplyAccent(accent);
-        if (panel != null)
-        {
-            ApplyHudScale(panel.GetComponent<RectTransform>());
-        }
+        ApplyHudLayout();
 
         if (statusText != null)
         {
@@ -158,16 +156,7 @@ internal static class AutopilotSetupPanel
 
         if (valuesText != null)
         {
-            valuesText.text =
-                "HDG  <b>"
-                + FormatHeading(controller.HeadingDeg)
-                + "</b>"
-                + "    ALT  <b>"
-                + Mathf.RoundToInt(controller.AltitudeFt)
-                + " FT</b>"
-                + "    SPD  <b>"
-                + Mathf.RoundToInt(controller.SpeedKt)
-                + " KT</b>";
+            valuesText.text = FormatValues(controller);
         }
 
         if (destinationText != null)
@@ -232,6 +221,7 @@ internal static class AutopilotSetupPanel
 
         panel = CreatePanel(root.transform, accent);
         BuildContent(panel.transform, styleSource, accent);
+        ApplyHudLayout();
         EnsureEventSystem();
     }
 
@@ -325,7 +315,7 @@ internal static class AutopilotSetupPanel
                 "HDG HOLD",
                 styleSource,
                 () => Plugin.Controller?.UiSelectMode(AutopilotMode.Heading),
-                "Mode: Heading hold"
+                () => "Mode: Heading hold"
             )
             .GetComponent<Image>();
         modeNavImage = CreateButton(
@@ -333,7 +323,7 @@ internal static class AutopilotSetupPanel
                 "NAV",
                 styleSource,
                 () => Plugin.Controller?.UiSelectMode(AutopilotMode.Nav),
-                "Mode: Navigate to destination"
+                () => "Mode: Navigate to destination"
             )
             .GetComponent<Image>();
         modeOrbitImage = CreateButton(
@@ -341,7 +331,7 @@ internal static class AutopilotSetupPanel
                 "ORBIT",
                 styleSource,
                 () => Plugin.Controller?.UiSelectMode(AutopilotMode.Orbit),
-                "Mode: Orbit / loiter"
+                () => "Mode: Orbit / loiter"
             )
             .GetComponent<Image>();
 
@@ -355,7 +345,7 @@ internal static class AutopilotSetupPanel
             "HDG +",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
-            "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
             TextAlignmentOptions.MidlineRight
         );
         CreateButton(
@@ -363,7 +353,7 @@ internal static class AutopilotSetupPanel
             "HDG -",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
-            "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
             TextAlignmentOptions.MidlineRight
         );
 
@@ -373,7 +363,7 @@ internal static class AutopilotSetupPanel
             "ALT +",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
-            "Altitude +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft"),
+            () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
             TextAlignmentOptions.MidlineRight
         );
         CreateButton(
@@ -381,7 +371,7 @@ internal static class AutopilotSetupPanel
             "ALT -",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
-            "Altitude -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft"),
+            () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
             TextAlignmentOptions.MidlineRight
         );
 
@@ -391,7 +381,7 @@ internal static class AutopilotSetupPanel
             "SPD +",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
-            "Speed +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt"),
+            () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
             TextAlignmentOptions.MidlineRight
         );
         CreateButton(
@@ -399,7 +389,7 @@ internal static class AutopilotSetupPanel
             "SPD -",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
-            "Speed -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt"),
+            () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
             TextAlignmentOptions.MidlineRight
         );
 
@@ -410,7 +400,7 @@ internal static class AutopilotSetupPanel
             "ENGAGE",
             styleSource,
             () => Plugin.Controller?.UiToggleEngage(),
-            "Engage or disengage autopilot"
+            () => "Engage or disengage autopilot"
         );
         engageButtonImage = engageButton.GetComponent<Image>();
         engageButtonText = engageButton.GetComponentInChildren<TextMeshProUGUI>();
@@ -419,28 +409,28 @@ internal static class AutopilotSetupPanel
             "DIRECT TO",
             styleSource,
             () => Plugin.Controller?.UiDirectTo(),
-            "Navigate to selected destination"
+            () => "Navigate to selected destination"
         );
         CreateButton(
             rowNav,
             "NEXT AIRFIELD",
             styleSource,
             () => Plugin.Controller?.UiNextAirfield(),
-            "Cycle to next airfield"
+            () => "Cycle to next airfield"
         );
         CreateButton(
             rowNav,
             "SYNC",
             styleSource,
             () => Plugin.Controller?.UiSync(),
-            "Sync setpoints to current flight state"
+            () => "Sync setpoints to current flight state"
         );
         CreateButton(
             rowNav,
             "CLOSE",
             styleSource,
             () => Plugin.Controller?.CloseSetupPanel(),
-            "Close panel (" + KeyLabel(Plugin.Settings?.SetupPanelKey.Value, KeyCode.F11) + ")"
+            () => "Close panel (" + KeyLabel(Plugin.Settings?.SetupPanelKey.Value, KeyCode.F11) + ")"
         );
 
         helpText = CreateLabel(
@@ -580,7 +570,7 @@ internal static class AutopilotSetupPanel
         string text,
         TextMeshProUGUI styleSource,
         Action onClick,
-        string hoverHint = null,
+        Func<string> hoverHint = null,
         TextAlignmentOptions labelAlignment = TextAlignmentOptions.Center
     )
     {
@@ -700,7 +690,7 @@ internal static class AutopilotSetupPanel
             label.color = GetAccentColor();
         }
 
-        if (!string.IsNullOrEmpty(hoverHint))
+        if (hoverHint != null)
         {
             HoverHint hint = go.GetComponent<HoverHint>();
             if (hint == null)
@@ -741,24 +731,63 @@ internal static class AutopilotSetupPanel
         return (key ?? fallback).ToString();
     }
 
-    private static void ApplyHudScale(RectTransform rect)
+    private static void ApplyHudLayout()
     {
+        if (panel == null)
+        {
+            return;
+        }
+
+        RectTransform rect = panel.GetComponent<RectTransform>();
         if (rect == null)
         {
             return;
         }
 
-        float scale = 1f;
+        HudSettings hud = null;
         try
         {
-            scale = Mathf.Clamp(GameSettings.Hud.Scale, 0.5f, 1.5f);
+            hud = GameSettings.Hud;
         }
         catch
         {
-            scale = 1f;
+            // Best-effort.
         }
 
+        float scale = 1f;
+        HudAspectRatio aspect = HudAspectRatio.SixteenByNine;
+        HudStyle style = HudStyle.Fixed;
+        InstrumentBorder border = InstrumentBorder.Transparent;
+
+        if (hud != null)
+        {
+            scale = Mathf.Clamp(hud.Scale, 0.5f, 1.5f);
+            aspect = hud.AspectRatio;
+            style = hud.PositionStyle;
+            border = hud.BorderStyle;
+        }
+
+        Vector2 size = aspect switch
+        {
+            HudAspectRatio.FourByThree => new Vector2(700f, 580f),
+            HudAspectRatio.ScreenEdge => new Vector2(860f, 560f),
+            _ => new Vector2(780f, 580f),
+        };
+
+        rect.sizeDelta = size;
         rect.localScale = new Vector3(scale, scale, 1f);
+
+        // HUD style: "Fixed" behaves like a centered fixed panel; "HMD" biases up a bit.
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = style == HudStyle.HMD ? new Vector2(0f, 120f) : Vector2.zero;
+
+        if (panelOutline != null)
+        {
+            panelOutline.enabled = border != InstrumentBorder.Clear;
+            float d = border == InstrumentBorder.Borders ? 2f : 1f;
+            panelOutline.effectDistance = new Vector2(d, -d);
+        }
     }
 
     private static void ApplyAccent(Color accent)
@@ -791,6 +820,43 @@ internal static class AutopilotSetupPanel
         SetSectionAccent(modeSectionText, accent);
         SetSectionAccent(setpointsSectionText, accent);
         SetSectionAccent(navSectionText, accent);
+        ApplyAccentToButtons(accent);
+    }
+
+    private static void ApplyAccentToButtons(Color accent)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Button[] buttons = panel.GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Button button = buttons[i];
+            if (button == null)
+            {
+                continue;
+            }
+
+            Image img = button.GetComponent<Image>();
+            if (
+                img != null
+                && img != engageButtonImage
+                && img != modeHdgImage
+                && img != modeNavImage
+                && img != modeOrbitImage
+            )
+            {
+                img.color = GetButtonBaseColor(accent);
+            }
+
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null)
+            {
+                label.color = accent;
+            }
+        }
     }
 
     private static void SetSectionAccent(TextMeshProUGUI label, Color accent)
@@ -1116,6 +1182,69 @@ internal static class AutopilotSetupPanel
         }
 
         return new Color(0.35f, 0.85f, 0.45f, 1f);
+    }
+
+    private static string FormatValues(AutopilotController controller)
+    {
+        HudUnits units = GetHudUnits();
+        int altitude = Mathf.RoundToInt(controller.AltitudeFt);
+        int speed = Mathf.RoundToInt(controller.SpeedKt);
+        string altUnit = "FT";
+        string spdUnit = "KT";
+
+        if (units == HudUnits.Metric)
+        {
+            altitude = Mathf.RoundToInt(controller.AltitudeFt * 0.3048f);
+            speed = Mathf.RoundToInt(controller.SpeedKt * 1.852f);
+            altUnit = "M";
+            spdUnit = "KM/H";
+        }
+
+        return "HDG  <b>"
+            + FormatHeading(controller.HeadingDeg)
+            + "</b>    ALT  <b>"
+            + altitude
+            + " "
+            + altUnit
+            + "</b>    SPD  <b>"
+            + speed
+            + " "
+            + spdUnit
+            + "</b>";
+    }
+
+    private static HudUnits GetHudUnits()
+    {
+        try
+        {
+            return GameSettings.Hud != null ? GameSettings.Hud.Units : HudUnits.Imperial;
+        }
+        catch
+        {
+            return HudUnits.Imperial;
+        }
+    }
+
+    private static string FormatAltitudeStep(float feet)
+    {
+        HudUnits units = GetHudUnits();
+        if (units == HudUnits.Metric)
+        {
+            return " " + Mathf.RoundToInt(feet * 0.3048f) + " m";
+        }
+
+        return " " + Mathf.RoundToInt(feet) + " ft";
+    }
+
+    private static string FormatSpeedStep(float knots)
+    {
+        HudUnits units = GetHudUnits();
+        if (units == HudUnits.Metric)
+        {
+            return " " + Mathf.RoundToInt(knots * 1.852f) + " km/h";
+        }
+
+        return " " + Mathf.RoundToInt(knots) + " kt";
     }
 
     private static string StepLabel(float value, string unit)
