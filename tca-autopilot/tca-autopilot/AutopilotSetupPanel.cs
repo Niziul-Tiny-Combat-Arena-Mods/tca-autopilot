@@ -32,11 +32,20 @@ internal static class AutopilotSetupPanel
     /// <summary>Status text showing engagement and mode.</summary>
     private static TextMeshProUGUI statusText;
 
+    /// <summary>Heading setpoint label.</summary>
+    private static TextMeshProUGUI headingText;
+
     /// <summary>Heading setpoint value label.</summary>
     private static TextMeshProUGUI headingValueText;
 
+    /// <summary>Altitude setpoint label.</summary>
+    private static TextMeshProUGUI altitudeText;
+
     /// <summary>Altitude setpoint value label.</summary>
     private static TextMeshProUGUI altitudeValueText;
+
+    /// <summary>Speed setpoint label.</summary>
+    private static TextMeshProUGUI speedText;
 
     /// <summary>Speed setpoint value label.</summary>
     private static TextMeshProUGUI speedValueText;
@@ -58,9 +67,6 @@ internal static class AutopilotSetupPanel
 
     /// <summary>Background image for the ORBIT mode button.</summary>
     private static Image modeOrbitImage;
-
-    /// <summary>Outline around the panel, tinted with the game instrument accent color.</summary>
-    private static Outline panelOutline;
 
     /// <summary>Title label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI titleText;
@@ -142,8 +148,11 @@ internal static class AutopilotSetupPanel
         root = null;
         panel = null;
         statusText = null;
+        headingText = null;
         headingValueText = null;
+        altitudeText = null;
         altitudeValueText = null;
+        speedText = null;
         speedValueText = null;
         destinationText = null;
         engageButtonText = null;
@@ -300,7 +309,7 @@ internal static class AutopilotSetupPanel
 
     private static void BuildContent(Transform parent, TextMeshProUGUI styleSource, Color accent)
     {
-        CreateTitleBar(styleSource, accent);
+        CreateTitleBar(styleSource, Color.white);
 
         statusText = CreateLabel(
             parent,
@@ -324,36 +333,72 @@ internal static class AutopilotSetupPanel
             24f
         );
 
-        Transform rowValues = CreateRow(parent, 34f);
+        Transform rowValues = CreateRow(parent, 100f);
+        rowValues.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
+        Transform colHdgInfo = CreateColumn(rowValues, TextAnchor.MiddleLeft);
+        headingText = CreateLabel(
+            colHdgInfo,
+            "HDG",
+            styleSource,
+            24f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Midline,
+            34f
+        );
         headingValueText = CreateLabel(
-            rowValues,
-            "HDG 000",
+            colHdgInfo,
+            "000",
             styleSource,
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.BaselineLeft,
+            TextAlignmentOptions.Midline,
+            34f
+        );
+
+        Transform colAltInfo = CreateColumn(rowValues, TextAnchor.MiddleCenter);
+        altitudeText = CreateLabel(
+            colAltInfo,
+            "ALT",
+            styleSource,
+            24f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Midline,
             34f
         );
         altitudeValueText = CreateLabel(
-            rowValues,
-            "ALT 0 FT",
+            colAltInfo,
+            "0",
             styleSource,
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.Baseline,
+            TextAlignmentOptions.Midline,
+            34f
+        );
+
+        Transform colSpdInfo = CreateColumn(rowValues, TextAnchor.MiddleRight);
+        speedText = CreateLabel(
+            colSpdInfo,
+            "SPD",
+            styleSource,
+            24f,
+            FontStyles.Bold,
+            accent,
+            TextAlignmentOptions.Midline,
             34f
         );
         speedValueText = CreateLabel(
-            rowValues,
-            "SPD 0 KT",
+            colSpdInfo,
+            "0",
             styleSource,
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.BaselineRight,
+            TextAlignmentOptions.Midline,
             34f
         );
 
@@ -608,7 +653,7 @@ internal static class AutopilotSetupPanel
 
         HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
         layout.padding = new RectOffset(0, 0, 0, 0);
-        layout.spacing = 8f;
+        layout.spacing = 0f;
         layout.childAlignment = TextAnchor.MiddleCenter;
         layout.childControlWidth = false;
         layout.childControlHeight = true;
@@ -621,7 +666,7 @@ internal static class AutopilotSetupPanel
         // Title + version centered together on the backdrop (native gauge title is centered).
         titleText = CreateLabel(
             go.transform,
-            "AUTOPILOT SETUP",
+            "AUTOPILOT",
             styleSource,
             16f,
             FontStyles.Bold,
@@ -629,8 +674,9 @@ internal static class AutopilotSetupPanel
             TextAlignmentOptions.Center,
             24f
         );
+
         LayoutElement titleLe = titleText.GetComponent<LayoutElement>();
-        titleLe.preferredWidth = -1f;
+        titleLe.preferredWidth = 1f;
         titleLe.flexibleWidth = 0f;
 
         versionText = CreateLabel(
@@ -643,8 +689,9 @@ internal static class AutopilotSetupPanel
             TextAlignmentOptions.Center,
             24f
         );
+
         LayoutElement versionLe = versionText.GetComponent<LayoutElement>();
-        versionLe.preferredWidth = -1f;
+        versionLe.preferredWidth = 1f;
         versionLe.flexibleWidth = 0f;
     }
 
@@ -1006,20 +1053,16 @@ internal static class AutopilotSetupPanel
     {
         // Native gauge border is driven by backdrop sprite/material + border color mode.
 
-        if (titleText != null)
-        {
-            titleText.color = accent;
-        }
-
-        if (versionText != null)
-        {
-            versionText.color = new Color(accent.r, accent.g, accent.b, 0.9f);
-        }
-
+        if (headingText != null)
+            headingText.color = accent;
         if (headingValueText != null)
             headingValueText.color = accent;
+        if (altitudeText != null)
+            altitudeText.color = accent;
         if (altitudeValueText != null)
             altitudeValueText.color = accent;
+        if (speedText != null)
+            speedText.color = accent;
         if (speedValueText != null)
             speedValueText.color = accent;
 
@@ -1389,8 +1432,8 @@ internal static class AutopilotSetupPanel
         // Match native GameHUDGauge.SetBorder colors exactly.
         Color borderColor = border switch
         {
-            InstrumentBorder.Clear => new Color(0f, 0f, 0f, 0f),
-            InstrumentBorder.Transparent => new Color(0f, 0f, 0f, 0.5f),
+            InstrumentBorder.Clear => new Color(0f, 0f, 0f, 0.5f),
+            InstrumentBorder.Transparent => new Color(0f, 0f, 0f, 0.6f),
             _ => new Color(1f, 1f, 1f, 1f),
         };
 
@@ -1480,26 +1523,19 @@ internal static class AutopilotSetupPanel
         HudUnits units = GetHudUnits();
         int altitude = Mathf.RoundToInt(controller.AltitudeFt);
         int speed = Mathf.RoundToInt(controller.SpeedKt);
-        string altUnit = "FT";
-        string spdUnit = "KT";
 
         if (units == HudUnits.Metric)
         {
             altitude = Mathf.RoundToInt(controller.AltitudeFt * 0.3048f);
             speed = Mathf.RoundToInt(controller.SpeedKt * 1.852f);
-            altUnit = "M";
-            spdUnit = "KM/H";
         }
 
         if (headingValueText != null)
-            // headingValueText.text = "HDG  <b>" + FormatHeading(controller.HeadingDeg) + "</b>";
-            headingValueText.text = "HDG " + FormatHeading(controller.HeadingDeg);
+            headingValueText.text = FormatHeading(controller.HeadingDeg);
         if (altitudeValueText != null)
-            // altitudeValueText.text = "ALT  <b>" + altitude + " " + altUnit + "</b>";
-            altitudeValueText.text = "ALT " + altitude + " " + altUnit;
+            altitudeValueText.text = altitude.ToString();
         if (speedValueText != null)
-            // speedValueText.text = "SPD  <b>" + speed + " " + spdUnit + "</b>";
-            speedValueText.text = "SPD " + speed + " " + spdUnit;
+            speedValueText.text = speed.ToString();
     }
 
     private static HudUnits GetHudUnits()
