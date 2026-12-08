@@ -2,6 +2,7 @@ using System;
 using Falcon.Game2;
 using Falcon.Game2.UI;
 using Falcon.Game2.UI.HUD;
+using Falcon.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -41,19 +42,19 @@ internal static class AutopilotSetupPanel
     /// <summary>Background image for the ORBIT mode button.</summary>
     private static Image modeOrbitImage;
 
-    /// <summary>Outline around the panel, tinted with the game HUD accent color.</summary>
+    /// <summary>Outline around the panel, tinted with the game instrument accent color.</summary>
     private static Outline panelOutline;
 
-    /// <summary>Title label tinted with the game HUD accent color.</summary>
+    /// <summary>Title label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI titleText;
 
-    /// <summary>Mode section label tinted with the game HUD accent color.</summary>
+    /// <summary>Mode section label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI modeSectionText;
 
-    /// <summary>Setpoints section label tinted with the game HUD accent color.</summary>
+    /// <summary>Setpoints section label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI setpointsSectionText;
 
-    /// <summary>Navigation/control section label tinted with the game HUD accent color.</summary>
+    /// <summary>Navigation/control section label tinted with the game instrument accent color.</summary>
     private static TextMeshProUGUI navSectionText;
 
     /// <summary>Bottom help text that also shows hover hints.</summary>
@@ -179,8 +180,8 @@ internal static class AutopilotSetupPanel
         if (engageButtonImage != null)
         {
             engageButtonImage.color = controller.IsEngaged
-                ? new Color(0.45f, 0.16f, 0.16f, 0.96f)
-                : new Color(0.16f, 0.38f, 0.22f, 0.96f);
+                ? new Color(accent.r * 0.35f, accent.g * 0.15f, accent.b * 0.15f, 0.95f)
+                : new Color(accent.r * 0.15f, accent.g * 0.35f, accent.b * 0.15f, 0.95f);
         }
 
         StyleModeButton(
@@ -297,7 +298,7 @@ internal static class AutopilotSetupPanel
             styleSource,
             24f,
             FontStyles.Normal,
-            Color.white,
+            accent,
             TextAlignmentOptions.Center,
             34f
         );
@@ -307,7 +308,7 @@ internal static class AutopilotSetupPanel
             styleSource,
             17f,
             FontStyles.Normal,
-            new Color(0.82f, 0.84f, 0.88f, 1f),
+            new Color(accent.r, accent.g, accent.b, 0.85f),
             TextAlignmentOptions.Center,
             24f
         );
@@ -340,48 +341,61 @@ internal static class AutopilotSetupPanel
             .GetComponent<Image>();
 
         setpointsSectionText = CreateSectionLabel(parent, "SETPOINTS", styleSource, accent);
-        Transform rowSet = CreateRow(parent, 46f);
+        Transform rowSet = CreateRow(parent, 100f);
+        rowSet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+
+        Transform colHdg = CreateColumn(rowSet, TextAnchor.UpperLeft);
         CreateButton(
-            rowSet,
-            "HDG -",
-            styleSource,
-            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
-            "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
-        );
-        CreateButton(
-            rowSet,
+            colHdg,
             "HDG +",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
-            "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
+            "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            TextAlignmentOptions.MidlineRight
         );
         CreateButton(
-            rowSet,
-            "ALT -",
+            colHdg,
+            "HDG -",
             styleSource,
-            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
-            "Altitude -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft")
+            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
+            "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            TextAlignmentOptions.MidlineRight
         );
+
+        Transform colAlt = CreateColumn(rowSet, TextAnchor.UpperCenter);
         CreateButton(
-            rowSet,
+            colAlt,
             "ALT +",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
-            "Altitude +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft")
+            "Altitude +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft"),
+            TextAlignmentOptions.MidlineRight
         );
         CreateButton(
-            rowSet,
-            "SPD -",
+            colAlt,
+            "ALT -",
             styleSource,
-            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
-            "Speed -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt")
+            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
+            "Altitude -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft"),
+            TextAlignmentOptions.MidlineRight
         );
+
+        Transform colSpd = CreateColumn(rowSet, TextAnchor.UpperRight);
         CreateButton(
-            rowSet,
+            colSpd,
             "SPD +",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
-            "Speed +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt")
+            "Speed +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt"),
+            TextAlignmentOptions.MidlineRight
+        );
+        CreateButton(
+            colSpd,
+            "SPD -",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
+            "Speed -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt"),
+            TextAlignmentOptions.MidlineRight
         );
 
         navSectionText = CreateSectionLabel(parent, "NAVIGATION / CONTROL", styleSource, accent);
@@ -430,7 +444,7 @@ internal static class AutopilotSetupPanel
             styleSource,
             14f,
             FontStyles.Normal,
-            new Color(0.72f, 0.75f, 0.78f, 1f),
+            new Color(accent.r, accent.g, accent.b, 0.75f),
             TextAlignmentOptions.Center,
             22f
         );
@@ -476,6 +490,29 @@ internal static class AutopilotSetupPanel
         LayoutElement le = go.GetComponent<LayoutElement>();
         le.preferredHeight = height;
         le.minHeight = height;
+        return go.transform;
+    }
+
+    private static Transform CreateColumn(Transform parent, TextAnchor alignment)
+    {
+        GameObject go = new GameObject(
+            "Column",
+            typeof(RectTransform),
+            typeof(VerticalLayoutGroup),
+            typeof(LayoutElement)
+        );
+        go.transform.SetParent(parent, false);
+
+        VerticalLayoutGroup layout = go.GetComponent<VerticalLayoutGroup>();
+        layout.spacing = 8f;
+        layout.childAlignment = alignment;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.flexibleWidth = 1f;
         return go.transform;
     }
 
@@ -538,7 +575,8 @@ internal static class AutopilotSetupPanel
         string text,
         TextMeshProUGUI styleSource,
         Action onClick,
-        string hoverHint = null
+        string hoverHint = null,
+        TextAlignmentOptions labelAlignment = TextAlignmentOptions.Center
     )
     {
         GameObject go;
@@ -561,7 +599,8 @@ internal static class AutopilotSetupPanel
 
             if (image != null)
             {
-                templateButtonColor = image.color;
+                templateButtonColor = GetButtonBaseColor(GetAccentColor());
+                image.color = templateButtonColor;
             }
         }
         else
@@ -575,14 +614,15 @@ internal static class AutopilotSetupPanel
             );
             go.transform.SetParent(parent, false);
             image = go.GetComponent<Image>();
-            image.color = new Color(0.20f, 0.24f, 0.29f, 0.98f);
+            templateButtonColor = GetButtonBaseColor(GetAccentColor());
+            image.color = templateButtonColor;
             button = go.GetComponent<Button>();
             ColorBlock colors = button.colors;
-            colors.normalColor = image.color;
-            colors.highlightedColor = new Color(0.30f, 0.36f, 0.42f, 1f);
-            colors.pressedColor = new Color(0.40f, 0.48f, 0.56f, 1f);
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             colors.selectedColor = colors.highlightedColor;
-            colors.disabledColor = new Color(0.12f, 0.12f, 0.12f, 0.5f);
+            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.5f);
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0.05f;
             button.colors = colors;
@@ -612,18 +652,34 @@ internal static class AutopilotSetupPanel
         le.preferredHeight = 46f;
         le.minHeight = 42f;
         le.minWidth = 96f;
+        le.preferredWidth = 120f;
         le.flexibleWidth = 1f;
 
         if (button == null)
         {
             button = go.AddComponent<Button>();
         }
+        if (button != null)
+        {
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.5f);
+            colors.colorMultiplier = 1f;
+            button.colors = colors;
+            if (image != null)
+            {
+                button.targetGraphic = image;
+            }
+        }
         button.onClick.AddListener(() => SafeInvoke(onClick));
 
         if (label != null)
         {
             label.text = text;
-            label.alignment = TextAlignmentOptions.Center;
+            label.alignment = labelAlignment;
             label.raycastTarget = false;
 #pragma warning disable 0618
             label.enableWordWrapping = false;
@@ -636,6 +692,7 @@ internal static class AutopilotSetupPanel
             {
                 label.fontSize = 18f;
             }
+            label.color = GetAccentColor();
         }
 
         if (!string.IsNullOrEmpty(hoverHint))
@@ -659,8 +716,8 @@ internal static class AutopilotSetupPanel
         }
 
         image.color = active
-            ? new Color(accent.r * 0.45f, accent.g * 0.45f, accent.b * 0.45f, 0.98f)
-            : templateButtonColor;
+            ? new Color(accent.r * 0.35f, accent.g * 0.35f, accent.b * 0.35f, 0.95f)
+            : GetButtonBaseColor(accent);
     }
 
     private static string GetDefaultHelp()
@@ -691,6 +748,21 @@ internal static class AutopilotSetupPanel
         if (titleText != null)
         {
             titleText.color = accent;
+        }
+
+        if (valuesText != null)
+        {
+            valuesText.color = accent;
+        }
+
+        if (destinationText != null)
+        {
+            destinationText.color = new Color(accent.r, accent.g, accent.b, 0.85f);
+        }
+
+        if (helpText != null)
+        {
+            helpText.color = new Color(accent.r, accent.g, accent.b, 0.75f);
         }
 
         SetSectionAccent(modeSectionText, accent);
@@ -818,12 +890,20 @@ internal static class AutopilotSetupPanel
 
             if (templatePanelImage == null)
             {
-                ModalConfirmDialog confirm =
-                    UnityEngine.Object.FindFirstObjectByType<ModalConfirmDialog>(
-                        FindObjectsInactive.Include
-                    );
+                SettingsMenu settingsMenu = UnityEngine.Object.FindFirstObjectByType<SettingsMenu>(
+                    FindObjectsInactive.Include
+                );
+                templatePanelImage = FindTemplatePanelImage(settingsMenu);
 
-                templatePanelImage = FindTemplatePanelImage(confirm);
+                if (templatePanelImage == null)
+                {
+                    ModalConfirmDialog confirm =
+                        UnityEngine.Object.FindFirstObjectByType<ModalConfirmDialog>(
+                            FindObjectsInactive.Include
+                        );
+
+                    templatePanelImage = FindTemplatePanelImage(confirm);
+                }
                 if (templatePanelImage == null)
                 {
                     templatePanelImage = FindTemplatePanelImage(game.RearmRefuel);
@@ -937,16 +1017,11 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        if (templatePanelImage == null)
-        {
-            target.color = new Color(0.10f, 0.12f, 0.15f, 0.94f);
-            return;
-        }
-
-        target.sprite = templatePanelImage.sprite;
-        target.type = templatePanelImage.type;
-        target.color = templatePanelImage.color;
-        target.material = templatePanelImage.material;
+        // User-requested: black transparent background.
+        target.sprite = null;
+        target.type = Image.Type.Simple;
+        target.color = new Color(0f, 0f, 0f, 0.72f);
+        target.material = null;
         target.raycastTarget = true;
     }
 
@@ -986,11 +1061,16 @@ internal static class AutopilotSetupPanel
         }
     }
 
+    private static Color GetButtonBaseColor(Color accent)
+    {
+        return new Color(accent.r * 0.18f, accent.g * 0.18f, accent.b * 0.18f, 0.75f);
+    }
+
     private static Color GetAccentColor()
     {
         try
         {
-            Color c = GameHUD.HudColorSet.BaseColor;
+            Color c = GameHUD.InstrumentColorSet.BaseColor;
             if (c.a > 0.01f)
             {
                 c.a = 1f;
