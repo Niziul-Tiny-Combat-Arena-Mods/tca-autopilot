@@ -1,6 +1,5 @@
 using System;
 using Falcon.Game2;
-using Falcon.Game2.UI;
 using Falcon.Game2.UI.HUD;
 using TMPro;
 using UnityEngine;
@@ -735,7 +734,14 @@ internal static class AutopilotSetupPanel
 
             if (templatePanelImage == null)
             {
-                templatePanelImage = FindTemplatePanelImage(game.RearmRefuel);
+#pragma warning disable 0618
+                ModalConfirmDialog confirm = UnityEngine.Object.FindObjectOfType<ModalConfirmDialog>(true);
+#pragma warning restore 0618
+                templatePanelImage = FindTemplatePanelImage(confirm);
+                if (templatePanelImage == null)
+                {
+                    templatePanelImage = FindTemplatePanelImage(game.RearmRefuel);
+                }
                 if (templatePanelImage == null)
                 {
                     templatePanelImage = FindTemplatePanelImage(game.PauseMenu);
@@ -778,18 +784,17 @@ internal static class AutopilotSetupPanel
         }
 
         Image[] images = root.GetComponentsInChildren<Image>(true);
-        Image best = null;
-        float bestArea = 0f;
+        Image bestNamed = null;
+        Image bestSprite = null;
+        Image bestAny = null;
+        float bestNamedArea = 0f;
+        float bestSpriteArea = 0f;
+        float bestAnyArea = 0f;
+
         for (int i = 0; i < images.Length; i++)
         {
             Image img = images[i];
-            if (img == null)
-            {
-                continue;
-            }
-
-            // Prefer larger non-button images (panel/dialog backgrounds).
-            if (img.GetComponent<Button>() != null)
+            if (img == null || img.GetComponent<Button>() != null)
             {
                 continue;
             }
@@ -802,14 +807,40 @@ internal static class AutopilotSetupPanel
                 area = Mathf.Abs(size.x * size.y);
             }
 
-            if (area >= bestArea)
+            // Skip likely full-screen dimmers/overlays.
+            if (area > 900000f && img.sprite == null)
             {
-                best = img;
-                bestArea = area;
+                continue;
+            }
+
+            if (area >= bestAnyArea)
+            {
+                bestAny = img;
+                bestAnyArea = area;
+            }
+
+            if (img.sprite != null && area >= bestSpriteArea)
+            {
+                bestSprite = img;
+                bestSpriteArea = area;
+            }
+
+            string name = img.gameObject != null ? img.gameObject.name.ToLowerInvariant() : string.Empty;
+            bool named =
+                name.Contains("panel")
+                || name.Contains("background")
+                || name.Contains("window")
+                || name.Contains("dialog")
+                || name.Contains("frame")
+                || name.Contains("box");
+            if (named && area >= bestNamedArea)
+            {
+                bestNamed = img;
+                bestNamedArea = area;
             }
         }
 
-        return best;
+        return bestNamed ?? bestSprite ?? bestAny;
     }
 
     private static void ApplyTemplatePanelImage(Image target)
