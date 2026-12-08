@@ -145,6 +145,10 @@ internal static class AutopilotSetupPanel
 
         Color accent = GetAccentColor();
         ApplyAccent(accent);
+        if (panel != null)
+        {
+            ApplyHudScale(panel.GetComponent<RectTransform>());
+        }
 
         if (statusText != null)
         {
@@ -180,8 +184,8 @@ internal static class AutopilotSetupPanel
         if (engageButtonImage != null)
         {
             engageButtonImage.color = controller.IsEngaged
-                ? new Color(0.45f, 0.10f, 0.10f, 0.92f)
-                : GetActiveButtonColor();
+                ? new Color(0.45f, 0.16f, 0.16f, 0.95f)
+                : GetActiveButtonColor(accent);
         }
 
         StyleModeButton(
@@ -248,6 +252,7 @@ internal static class AutopilotSetupPanel
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
+        ApplyHudScale(rect);
 
         Image bg = go.GetComponent<Image>();
         ApplyTemplatePanelImage(bg);
@@ -715,7 +720,7 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        image.color = active ? GetActiveButtonColor() : GetButtonBaseColor(accent);
+        image.color = active ? GetActiveButtonColor(accent) : GetButtonBaseColor(accent);
     }
 
     private static string GetDefaultHelp()
@@ -734,6 +739,26 @@ internal static class AutopilotSetupPanel
     private static string KeyLabel(KeyCode? key, KeyCode fallback)
     {
         return (key ?? fallback).ToString();
+    }
+
+    private static void ApplyHudScale(RectTransform rect)
+    {
+        if (rect == null)
+        {
+            return;
+        }
+
+        float scale = 1f;
+        try
+        {
+            scale = Mathf.Clamp(GameSettings.Hud.Scale, 0.5f, 1.5f);
+        }
+        catch
+        {
+            scale = 1f;
+        }
+
+        rect.localScale = new Vector3(scale, scale, 1f);
     }
 
     private static void ApplyAccent(Color accent)
@@ -1015,11 +1040,16 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        // Requested palette: dark panel background.
-        target.sprite = null;
-        target.type = Image.Type.Simple;
-        target.color = GetPanelColor();
-        target.material = null;
+        if (templatePanelImage == null)
+        {
+            target.color = new Color(0.10f, 0.12f, 0.15f, 0.90f);
+            return;
+        }
+
+        target.sprite = templatePanelImage.sprite;
+        target.type = templatePanelImage.type;
+        target.color = templatePanelImage.color;
+        target.material = templatePanelImage.material;
         target.raycastTarget = true;
     }
 
@@ -1059,30 +1089,33 @@ internal static class AutopilotSetupPanel
         }
     }
 
-    private static Color GetPanelColor()
-    {
-        return HexColor(0x03, 0x08, 0x04, 0xD8); // #030804
-    }
-
     private static Color GetButtonBaseColor(Color accent)
     {
-        return HexColor(0x14, 0x4C, 0x34, 0xE6); // #144C34
+        return new Color(accent.r * 0.18f, accent.g * 0.18f, accent.b * 0.18f, 0.85f);
     }
 
-    private static Color GetActiveButtonColor()
+    private static Color GetActiveButtonColor(Color accent)
     {
-        return HexColor(0x15, 0xCD, 0x5B, 0xE6); // #15CD5B
-    }
-
-    private static Color HexColor(byte r, byte g, byte b, byte a)
-    {
-        return new Color(r / 255f, g / 255f, b / 255f, a / 255f);
+        return new Color(accent.r * 0.40f, accent.g * 0.40f, accent.b * 0.40f, 0.95f);
     }
 
     private static Color GetAccentColor()
     {
-        // Requested palette accent.
-        return HexColor(0x15, 0xCD, 0x5B, 0xFF); // #15CD5B
+        try
+        {
+            Color c = GameHUD.HudColorSet.BaseColor;
+            if (c.a > 0.01f)
+            {
+                c.a = 1f;
+                return c;
+            }
+        }
+        catch
+        {
+            // Fallback below.
+        }
+
+        return new Color(0.35f, 0.85f, 0.45f, 1f);
     }
 
     private static string StepLabel(float value, string unit)
