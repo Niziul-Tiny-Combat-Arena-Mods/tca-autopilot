@@ -157,9 +157,6 @@ internal static class AutopilotSetupPanel
         panelBackdrop = null;
         contentRoot = null;
         titleBar = null;
-        headingValueText = null;
-        altitudeValueText = null;
-        speedValueText = null;
         templateButton = null;
         templatePanelImage = null;
     }
@@ -196,9 +193,10 @@ internal static class AutopilotSetupPanel
 
         if (engageButtonImage != null)
         {
-            engageButtonImage.color = controller.IsEngaged
+            Color engageColor = controller.IsEngaged
                 ? new Color(0.45f, 0.16f, 0.16f, 0.95f)
                 : GetActiveButtonColor(accent);
+            SetButtonChromeColor(engageButtonImage.gameObject, engageColor);
         }
 
         StyleModeButton(
@@ -312,22 +310,22 @@ internal static class AutopilotSetupPanel
         );
 
         Transform rowValues = CreateRow(parent, 34f);
-        rowValues.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-        rowValues.GetComponent<HorizontalLayoutGroup>().spacing = 16f;
+        // rowValues.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        // rowValues.GetComponent<HorizontalLayoutGroup>().spacing = 16f;
 
         headingValueText = CreateLabel(
             rowValues,
-            "HDG  <b>000</b>",
+            "HDG 000",
             styleSource,
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.Center,
+            TextAlignmentOptions.BaselineLeft,
             34f
         );
         altitudeValueText = CreateLabel(
             rowValues,
-            "ALT  <b>0 FT</b>",
+            "ALT 0 FT",
             styleSource,
             24f,
             FontStyles.Normal,
@@ -335,14 +333,15 @@ internal static class AutopilotSetupPanel
             TextAlignmentOptions.Center,
             34f
         );
+
         speedValueText = CreateLabel(
             rowValues,
-            "SPD  <b>0 KT</b>",
+            "SPD 0 KT",
             styleSource,
             24f,
             FontStyles.Normal,
             accent,
-            TextAlignmentOptions.Center,
+            TextAlignmentOptions.BaselineRight,
             34f
         );
         destinationText = CreateLabel(
@@ -390,55 +389,55 @@ internal static class AutopilotSetupPanel
         Transform colHdg = CreateColumn(rowSet, TextAnchor.UpperLeft);
         CreateButton(
             colHdg,
-            "HDG +",
+            "HDG+",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
             () => "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
         CreateButton(
             colHdg,
-            "HDG -",
+            "HDG-",
             styleSource,
             () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
             () => "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
 
         Transform colAlt = CreateColumn(rowSet, TextAnchor.UpperCenter);
         CreateButton(
             colAlt,
-            "ALT +",
+            "ALT+",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
             () => "Altitude +" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
         CreateButton(
             colAlt,
-            "ALT -",
+            "ALT-",
             styleSource,
             () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
             () => "Altitude -" + FormatAltitudeStep(Plugin.Settings.AltitudeStepFt.Value),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
 
         Transform colSpd = CreateColumn(rowSet, TextAnchor.UpperRight);
         CreateButton(
             colSpd,
-            "SPD +",
+            "SPD+",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
             () => "Speed +" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
         CreateButton(
             colSpd,
-            "SPD -",
+            "SPD-",
             styleSource,
             () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
             () => "Speed -" + FormatSpeedStep(Plugin.Settings.SpeedStepKt.Value),
-            TextAlignmentOptions.MidlineRight
+            TextAlignmentOptions.Center
         );
 
         navSectionText = CreateSectionLabel(parent, "NAVIGATION / CONTROL", styleSource, accent);
@@ -597,7 +596,7 @@ internal static class AutopilotSetupPanel
         titleBar.anchorMin = new Vector2(0f, 1f);
         titleBar.anchorMax = new Vector2(1f, 1f);
         titleBar.pivot = new Vector2(0.5f, 1f);
-        titleBar.anchoredPosition = new Vector2(0f, -4f);
+        titleBar.anchoredPosition = new Vector2(0f, 2f);
         titleBar.sizeDelta = new Vector2(0f, 24f);
 
         HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
@@ -631,7 +630,7 @@ internal static class AutopilotSetupPanel
             go.transform,
             "v0.1.1 by niziul",
             styleSource,
-            11f,
+            16f,
             FontStyles.Normal,
             new Color(accent.r, accent.g, accent.b, 0.85f),
             TextAlignmentOptions.Center,
@@ -707,7 +706,7 @@ internal static class AutopilotSetupPanel
             if (image != null)
             {
                 templateButtonColor = GetButtonBaseColor(GetAccentColor());
-                image.color = templateButtonColor;
+                SetButtonChromeColor(go, templateButtonColor);
             }
         }
         else
@@ -722,7 +721,7 @@ internal static class AutopilotSetupPanel
             go.transform.SetParent(parent, false);
             image = go.GetComponent<Image>();
             templateButtonColor = GetButtonBaseColor(GetAccentColor());
-            image.color = templateButtonColor;
+            SetButtonChromeColor(go, templateButtonColor);
             button = go.GetComponent<Button>();
             ColorBlock colors = button.colors;
             colors.normalColor = Color.white;
@@ -821,7 +820,27 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        image.color = active ? GetActiveButtonColor(accent) : GetButtonBaseColor(accent);
+        SetButtonChromeColor(image.gameObject, active ? GetActiveButtonColor(accent) : GetButtonBaseColor(accent));
+    }
+
+    private static void SetButtonChromeColor(GameObject buttonObject, Color color)
+    {
+        if (buttonObject == null)
+        {
+            return;
+        }
+
+        Image[] images = buttonObject.GetComponentsInChildren<Image>(true);
+        for (int i = 0; i < images.Length; i++)
+        {
+            Image img = images[i];
+            if (img == null || img.color.a <= 0.01f)
+            {
+                continue;
+            }
+
+            img.color = color;
+        }
     }
 
     private static string GetDefaultHelp()
@@ -964,7 +983,7 @@ internal static class AutopilotSetupPanel
         {
             titleBar.gameObject.SetActive(showTitle);
             // Put title in the top backdrop border strip (centered), not below it.
-            titleBar.anchoredPosition = new Vector2(0f, -2f);
+            titleBar.anchoredPosition = new Vector2(0f, 2f);
             titleBar.sizeDelta = new Vector2(0f, 24f);
         }
         if (titleText != null)
@@ -1017,6 +1036,7 @@ internal static class AutopilotSetupPanel
             return;
         }
 
+        templateButtonColor = GetButtonBaseColor(accent);
         Button[] buttons = panel.GetComponentsInChildren<Button>(true);
         for (int i = 0; i < buttons.Length; i++)
         {
@@ -1035,7 +1055,7 @@ internal static class AutopilotSetupPanel
                 && img != modeOrbitImage
             )
             {
-                img.color = GetButtonBaseColor(accent);
+                SetButtonChromeColor(button.gameObject, templateButtonColor);
             }
 
             TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
@@ -1429,7 +1449,7 @@ internal static class AutopilotSetupPanel
     {
         try
         {
-            Color c = GameHUD.HudColorSet.BaseColor;
+            Color c = GameHUD.InstrumentColorSet.BaseColor;
             if (c.a > 0.01f)
             {
                 c.a = 1f;
@@ -1461,11 +1481,14 @@ internal static class AutopilotSetupPanel
         }
 
         if (headingValueText != null)
-            headingValueText.text = "HDG  <b>" + FormatHeading(controller.HeadingDeg) + "</b>";
+            // headingValueText.text = "HDG  <b>" + FormatHeading(controller.HeadingDeg) + "</b>";
+            headingValueText.text = "HDG " + FormatHeading(controller.HeadingDeg);
         if (altitudeValueText != null)
-            altitudeValueText.text = "ALT  <b>" + altitude + " " + altUnit + "</b>";
+            // altitudeValueText.text = "ALT  <b>" + altitude + " " + altUnit + "</b>";
+            altitudeValueText.text = "ALT " + altitude + " " + altUnit;
         if (speedValueText != null)
-            speedValueText.text = "SPD  <b>" + speed + " " + spdUnit + "</b>";
+            // speedValueText.text = "SPD  <b>" + speed + " " + spdUnit + "</b>";
+            speedValueText.text = "SPD " + speed + " " + spdUnit;
     }
 
     private static HudUnits GetHudUnits()

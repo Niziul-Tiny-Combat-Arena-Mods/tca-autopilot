@@ -73,7 +73,7 @@ public sealed class AutopilotHudWidget : MonoBehaviour
             text.text = value;
         }
 
-        Color color = GameHUD.HudColorSet.BaseColor;
+        Color color = GameHUD.InstrumentColorSet.BaseColor;
         if (text.color != color)
         {
             text.color = color;
