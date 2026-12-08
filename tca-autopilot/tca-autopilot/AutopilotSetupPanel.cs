@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Falcon.Game2;
 using Falcon.Game2.Settings;
 using Falcon.Game2.UI;
@@ -133,7 +134,6 @@ internal static class AutopilotSetupPanel
         modeHdgImage = null;
         modeNavImage = null;
         modeOrbitImage = null;
-        panelOutline = null;
         titleText = null;
         modeSectionText = null;
         setpointsSectionText = null;
@@ -248,8 +248,7 @@ internal static class AutopilotSetupPanel
         GameObject backdropGo = new GameObject(
             "Backdrop",
             typeof(RectTransform),
-            typeof(Image),
-            typeof(Outline)
+            typeof(Image)
         );
         backdropGo.transform.SetParent(go.transform, false);
         RectTransform backdropRect = backdropGo.GetComponent<RectTransform>();
@@ -261,9 +260,6 @@ internal static class AutopilotSetupPanel
         ApplyTemplatePanelImage(panelBackdrop, InstrumentBorder.Transparent);
         panelBackdrop.raycastTarget = true;
 
-        panelOutline = backdropGo.GetComponent<Outline>();
-        panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
-        panelOutline.effectDistance = new Vector2(2f, -2f);
 
         GameObject contentGo = new GameObject(
             "ContentRoot",
@@ -851,12 +847,7 @@ internal static class AutopilotSetupPanel
             ApplyTemplatePanelImage(panelBackdrop, border);
         }
 
-        if (panelOutline != null)
-        {
-            panelOutline.enabled = border != InstrumentBorder.Clear;
-            float d = border == InstrumentBorder.Borders ? 2f : 1f;
-            panelOutline.effectDistance = new Vector2(d, -d);
-        }
+        // Native gauge uses backdrop sprite/material + color by border mode (no Outline effect).
 
         if (contentRoot != null)
         {
@@ -888,10 +879,7 @@ internal static class AutopilotSetupPanel
 
     private static void ApplyAccent(Color accent)
     {
-        if (panelOutline != null)
-        {
-            panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.90f);
-        }
+        // Native gauge border is driven by backdrop sprite/material + border color mode.
 
         if (titleText != null)
         {
@@ -1061,6 +1049,8 @@ internal static class AutopilotSetupPanel
             FlightGame game = FlightGame.Instance;
             if (game == null)
             {
+                // Still try HUD gauge prefab/template even outside FlightGame.
+                CaptureHudGaugeTemplate();
                 return;
             }
 
@@ -1071,6 +1061,11 @@ internal static class AutopilotSetupPanel
                 {
                     templateButton = FindTemplateButton(game.PauseMenu);
                 }
+            }
+
+            if (templatePanelImage == null)
+            {
+                CaptureHudGaugeTemplate();
             }
 
             if (templatePanelImage == null)
@@ -1103,6 +1098,61 @@ internal static class AutopilotSetupPanel
         {
             // Best-effort native style capture only.
         }
+    }
+
+    private static void CaptureHudGaugeTemplate()
+    {
+        if (templatePanelImage != null)
+        {
+            return;
+        }
+
+        try
+        {
+            GameHUDGauge[] gauges = UnityEngine.Object.FindObjectsByType<GameHUDGauge>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None
+            );
+            for (int i = 0; i < gauges.Length; i++)
+            {
+                Image backdrop = GetGaugeBackdrop(gauges[i]);
+                if (backdrop != null)
+                {
+                    templatePanelImage = backdrop;
+                    return;
+                }
+            }
+        }
+        catch
+        {
+            // Best-effort only.
+        }
+    }
+
+    private static Image GetGaugeBackdrop(GameHUDGauge gauge)
+    {
+        if (gauge == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            FieldInfo field = typeof(GameHUDGauge).GetField(
+                "Backdrop",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            );
+            if (field != null)
+            {
+                return field.GetValue(gauge) as Image;
+            }
+        }
+        catch
+        {
+            // Fall back to heuristic.
+        }
+
+        return FindTemplatePanelImage(gauge);
     }
 
     private static Button FindTemplateButton(Component root)
@@ -1202,42 +1252,30 @@ internal static class AutopilotSetupPanel
             return;
         }
 
+        // Match native GameHUDGauge.SetBorder colors exactly.
+        Color borderColor = border switch
+        {
+            InstrumentBorder.Clear => new Color(0f, 0f, 0f, 0f),
+            InstrumentBorder.Transparent => new Color(0f, 0f, 0f, 0.5f),
+            _ => new Color(1f, 1f, 1f, 1f),
+        };
+
         if (templatePanelImage == null)
         {
-            // Native gauge-like fallback: black/transparent by border mode.
             target.sprite = null;
             target.type = Image.Type.Simple;
             target.material = null;
             target.raycastTarget = true;
-            target.color = border switch
-            {
-                InstrumentBorder.Clear => new Color(0f, 0f, 0f, 0f),
-                InstrumentBorder.Transparent => new Color(0f, 0f, 0f, 0.5f),
-                _ => new Color(1f, 1f, 1f, 1f),
-            };
+            target.color = borderColor;
             return;
         }
 
+        // Prefer actual HUD gauge backdrop (prefab instance) for native look.
         target.sprite = templatePanelImage.sprite;
         target.type = templatePanelImage.type;
         target.material = templatePanelImage.material;
         target.raycastTarget = true;
-
-        Color c = templatePanelImage.color;
-        switch (border)
-        {
-            case InstrumentBorder.Clear:
-                c.a = 0f;
-                break;
-            case InstrumentBorder.Transparent:
-                c.a = Mathf.Clamp01(Mathf.Max(c.a, 0.5f));
-                break;
-            default:
-                c.a = Mathf.Max(c.a, 0.9f);
-                break;
-        }
-
-        target.color = c;
+        target.color = borderColor;
     }
 
     private static void EnsureEventSystem()
