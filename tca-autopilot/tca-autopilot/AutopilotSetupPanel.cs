@@ -56,6 +56,9 @@ internal static class AutopilotSetupPanel
     /// <summary>Navigation/control section label tinted with the game HUD accent color.</summary>
     private static TextMeshProUGUI navSectionText;
 
+    /// <summary>Bottom help text that also shows hover hints.</summary>
+    private static TextMeshProUGUI helpText;
+
     /// <summary>Native button cloned as a visual/interaction template.</summary>
     private static Button templateButton;
 
@@ -64,6 +67,28 @@ internal static class AutopilotSetupPanel
 
     /// <summary>Default button background color captured from the native template.</summary>
     private static Color templateButtonColor = new Color(0.20f, 0.24f, 0.29f, 0.98f);
+
+    private sealed class HoverHint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        /// <summary>Hint text shown while the pointer hovers the target.</summary>
+        public string Hint;
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (helpText != null)
+            {
+                helpText.text = Hint;
+            }
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (helpText != null)
+            {
+                helpText.text = GetDefaultHelp();
+            }
+        }
+    }
 
     internal static void Show()
     {
@@ -105,6 +130,7 @@ internal static class AutopilotSetupPanel
         modeSectionText = null;
         setpointsSectionText = null;
         navSectionText = null;
+        helpText = null;
         templateButton = null;
         templatePanelImage = null;
     }
@@ -219,7 +245,7 @@ internal static class AutopilotSetupPanel
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(780f, 520f);
+        rect.sizeDelta = new Vector2(780f, 580f);
         rect.anchoredPosition = Vector2.zero;
 
         Image bg = go.GetComponent<Image>();
@@ -253,16 +279,6 @@ internal static class AutopilotSetupPanel
             accent,
             TextAlignmentOptions.Center,
             42f
-        );
-        CreateLabel(
-            parent,
-            "Paused mouse-only panel  •  F11 close  •  F6 toggle  •  F7 mode  •  F8 sync",
-            styleSource,
-            14f,
-            FontStyles.Normal,
-            new Color(0.72f, 0.75f, 0.78f, 1f),
-            TextAlignmentOptions.Center,
-            20f
         );
 
         statusText = CreateLabel(
@@ -302,21 +318,24 @@ internal static class AutopilotSetupPanel
                 rowMode,
                 "HDG HOLD",
                 styleSource,
-                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Heading)
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Heading),
+                "Mode: Heading hold"
             )
             .GetComponent<Image>();
         modeNavImage = CreateButton(
                 rowMode,
                 "NAV",
                 styleSource,
-                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Nav)
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Nav),
+                "Mode: Navigate to destination"
             )
             .GetComponent<Image>();
         modeOrbitImage = CreateButton(
                 rowMode,
                 "ORBIT",
                 styleSource,
-                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Orbit)
+                () => Plugin.Controller?.UiSelectMode(AutopilotMode.Orbit),
+                "Mode: Orbit / loiter"
             )
             .GetComponent<Image>();
 
@@ -324,44 +343,46 @@ internal static class AutopilotSetupPanel
         Transform rowSet = CreateRow(parent, 46f);
         CreateButton(
             rowSet,
-            "HDG -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            "HDG -",
             styleSource,
-            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value)
+            () => Plugin.Controller?.UiAdjustHeading(-Plugin.Settings.HeadingStepDeg.Value),
+            "Heading -" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
         );
         CreateButton(
             rowSet,
-            "HDG +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°"),
+            "HDG +",
             styleSource,
-            () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value)
+            () => Plugin.Controller?.UiAdjustHeading(Plugin.Settings.HeadingStepDeg.Value),
+            "Heading +" + StepLabel(Plugin.Settings.HeadingStepDeg.Value, "°")
         );
         CreateButton(
             rowSet,
-            "ALT -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, "ft"),
+            "ALT -",
             styleSource,
-            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value)
+            () => Plugin.Controller?.UiAdjustAltitude(-Plugin.Settings.AltitudeStepFt.Value),
+            "Altitude -" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft")
         );
         CreateButton(
             rowSet,
-            "ALT +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, "ft"),
+            "ALT +",
             styleSource,
-            () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value)
-        );
-
-        Transform rowSet2 = CreateRow(parent, 46f);
-        CreateButton(
-            rowSet2,
-            "SPD -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, "kt"),
-            styleSource,
-            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value)
+            () => Plugin.Controller?.UiAdjustAltitude(Plugin.Settings.AltitudeStepFt.Value),
+            "Altitude +" + StepLabel(Plugin.Settings.AltitudeStepFt.Value, " ft")
         );
         CreateButton(
-            rowSet2,
-            "SPD +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, "kt"),
+            rowSet,
+            "SPD -",
             styleSource,
-            () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value)
+            () => Plugin.Controller?.UiAdjustSpeed(-Plugin.Settings.SpeedStepKt.Value),
+            "Speed -" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt")
         );
-        CreateButton(rowSet2, "SYNC CURRENT", styleSource, () => Plugin.Controller?.UiSync());
-        CreateSpacerFlexible(rowSet2);
+        CreateButton(
+            rowSet,
+            "SPD +",
+            styleSource,
+            () => Plugin.Controller?.UiAdjustSpeed(Plugin.Settings.SpeedStepKt.Value),
+            "Speed +" + StepLabel(Plugin.Settings.SpeedStepKt.Value, " kt")
+        );
 
         navSectionText = CreateSectionLabel(parent, "NAVIGATION / CONTROL", styleSource, accent);
         Transform rowNav = CreateRow(parent, 48f);
@@ -369,18 +390,50 @@ internal static class AutopilotSetupPanel
             rowNav,
             "ENGAGE",
             styleSource,
-            () => Plugin.Controller?.UiToggleEngage()
+            () => Plugin.Controller?.UiToggleEngage(),
+            "Engage or disengage autopilot"
         );
         engageButtonImage = engageButton.GetComponent<Image>();
         engageButtonText = engageButton.GetComponentInChildren<TextMeshProUGUI>();
-        CreateButton(rowNav, "DIRECT TO", styleSource, () => Plugin.Controller?.UiDirectTo());
+        CreateButton(
+            rowNav,
+            "DIRECT TO",
+            styleSource,
+            () => Plugin.Controller?.UiDirectTo(),
+            "Navigate to selected destination"
+        );
         CreateButton(
             rowNav,
             "NEXT AIRFIELD",
             styleSource,
-            () => Plugin.Controller?.UiNextAirfield()
+            () => Plugin.Controller?.UiNextAirfield(),
+            "Cycle to next airfield"
         );
-        CreateButton(rowNav, "CLOSE", styleSource, () => Plugin.Controller?.CloseSetupPanel());
+        CreateButton(
+            rowNav,
+            "SYNC",
+            styleSource,
+            () => Plugin.Controller?.UiSync(),
+            "Sync setpoints to current flight state"
+        );
+        CreateButton(
+            rowNav,
+            "CLOSE",
+            styleSource,
+            () => Plugin.Controller?.CloseSetupPanel(),
+            "Close panel (" + KeyLabel(Plugin.Settings?.SetupPanelKey.Value, KeyCode.F11) + ")"
+        );
+
+        helpText = CreateLabel(
+            parent,
+            GetDefaultHelp(),
+            styleSource,
+            14f,
+            FontStyles.Normal,
+            new Color(0.72f, 0.75f, 0.78f, 1f),
+            TextAlignmentOptions.Center,
+            22f
+        );
     }
 
     private static TextMeshProUGUI CreateSectionLabel(
@@ -484,7 +537,8 @@ internal static class AutopilotSetupPanel
         Transform parent,
         string text,
         TextMeshProUGUI styleSource,
-        Action onClick
+        Action onClick,
+        string hoverHint = null
     )
     {
         GameObject go;
@@ -557,6 +611,7 @@ internal static class AutopilotSetupPanel
         }
         le.preferredHeight = 46f;
         le.minHeight = 42f;
+        le.minWidth = 96f;
         le.flexibleWidth = 1f;
 
         if (button == null)
@@ -583,6 +638,16 @@ internal static class AutopilotSetupPanel
             }
         }
 
+        if (!string.IsNullOrEmpty(hoverHint))
+        {
+            HoverHint hint = go.GetComponent<HoverHint>();
+            if (hint == null)
+            {
+                hint = go.AddComponent<HoverHint>();
+            }
+            hint.Hint = hoverHint;
+        }
+
         return button;
     }
 
@@ -596,6 +661,24 @@ internal static class AutopilotSetupPanel
         image.color = active
             ? new Color(accent.r * 0.45f, accent.g * 0.45f, accent.b * 0.45f, 0.98f)
             : templateButtonColor;
+    }
+
+    private static string GetDefaultHelp()
+    {
+        AutopilotConfig config = Plugin.Settings;
+        return KeyLabel(config?.SetupPanelKey.Value, KeyCode.F11)
+            + " close  •  "
+            + KeyLabel(config?.ToggleKey.Value, KeyCode.F6)
+            + " toggle  •  "
+            + KeyLabel(config?.CycleModeKey.Value, KeyCode.F7)
+            + " mode  •  "
+            + KeyLabel(config?.SyncKey.Value, KeyCode.F8)
+            + " sync";
+    }
+
+    private static string KeyLabel(KeyCode? key, KeyCode fallback)
+    {
+        return (key ?? fallback).ToString();
     }
 
     private static void ApplyAccent(Color accent)
