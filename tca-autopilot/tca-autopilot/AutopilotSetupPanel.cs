@@ -180,8 +180,8 @@ internal static class AutopilotSetupPanel
         if (engageButtonImage != null)
         {
             engageButtonImage.color = controller.IsEngaged
-                ? new Color(accent.r * 0.35f, accent.g * 0.15f, accent.b * 0.15f, 0.95f)
-                : new Color(accent.r * 0.15f, accent.g * 0.35f, accent.b * 0.15f, 0.95f);
+                ? new Color(0.45f, 0.10f, 0.10f, 0.92f)
+                : GetActiveButtonColor();
         }
 
         StyleModeButton(
@@ -715,9 +715,7 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        image.color = active
-            ? new Color(accent.r * 0.35f, accent.g * 0.35f, accent.b * 0.35f, 0.95f)
-            : GetButtonBaseColor(accent);
+        image.color = active ? GetActiveButtonColor() : GetButtonBaseColor(accent);
     }
 
     private static string GetDefaultHelp()
@@ -742,7 +740,7 @@ internal static class AutopilotSetupPanel
     {
         if (panelOutline != null)
         {
-            panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
+            panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.90f);
         }
 
         if (titleText != null)
@@ -1017,10 +1015,10 @@ internal static class AutopilotSetupPanel
             return;
         }
 
-        // User-requested: black transparent background.
+        // Requested palette: dark panel background.
         target.sprite = null;
         target.type = Image.Type.Simple;
-        target.color = new Color(0f, 0f, 0f, 0.72f);
+        target.color = GetPanelColor();
         target.material = null;
         target.raycastTarget = true;
     }
@@ -1061,28 +1059,30 @@ internal static class AutopilotSetupPanel
         }
     }
 
+    private static Color GetPanelColor()
+    {
+        return HexColor(0x03, 0x08, 0x04, 0xD8); // #030804
+    }
+
     private static Color GetButtonBaseColor(Color accent)
     {
-        return new Color(accent.r * 0.18f, accent.g * 0.18f, accent.b * 0.18f, 0.75f);
+        return HexColor(0x14, 0x4C, 0x34, 0xE6); // #144C34
+    }
+
+    private static Color GetActiveButtonColor()
+    {
+        return HexColor(0x15, 0xCD, 0x5B, 0xE6); // #15CD5B
+    }
+
+    private static Color HexColor(byte r, byte g, byte b, byte a)
+    {
+        return new Color(r / 255f, g / 255f, b / 255f, a / 255f);
     }
 
     private static Color GetAccentColor()
     {
-        try
-        {
-            Color c = GameHUD.InstrumentColorSet.BaseColor;
-            if (c.a > 0.01f)
-            {
-                c.a = 1f;
-                return c;
-            }
-        }
-        catch
-        {
-            // Fallback below.
-        }
-
-        return new Color(0.35f, 0.85f, 0.45f, 1f);
+        // Requested palette accent.
+        return HexColor(0x15, 0xCD, 0x5B, 0xFF); // #15CD5B
     }
 
     private static string StepLabel(float value, string unit)
